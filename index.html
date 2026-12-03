@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phiếu Học Tập Tương Tác - KHTN 9 - Ôn Tập Cuối HK1</title>
+  <!-- Font Roboto -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Thiết lập chung và hiệu ứng mượt mà */
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      scroll-behavior: smooth;
+    }
+
+    /* Hiệu ứng thẻ kéo thả & chạm chọn */
+    .drag-card {
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .drag-card.selected-card {
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+      transform: translateY(-2px);
+    }
+    .drop-zone {
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .drop-zone.drag-over {
+      background-color: #ede9fe !important;
+      border-color: #7c3aed !important;
+      transform: scale(1.01);
+    }
+
+    /* Tùy chỉnh thanh cuộn */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Ẩn nút điều khiển khi in nếu giáo viên muốn in phiếu */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- Toast thông báo thay cho alert() -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- HEADER CHÍNH: Gradient xanh dương -> indigo -> tím -->
+  <header class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs sm:text-sm font-medium tracking-wide uppercase mb-2">
+            <span>📘</span>
+            <span>PHIẾU HỌC TẬP TƯƠNG TÁC</span>
+            <span>•</span>
+            <span id="header-subject-grade">Khoa học tự nhiên – Lớp 9</span>
+          </div>
+          <h1 id="header-lesson-title" class="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+            ÔN TẬP CUỐI HK1
+          </h1>
+          <p class="text-blue-100 text-sm mt-1">
+            Tổng điểm toàn phiếu: <strong id="header-total-score" class="text-white text-base">50</strong> điểm
+          </p>
+        </div>
+
+        <!-- Nút Quản trị giáo viên -->
+        <div class="no-print flex flex-wrap items-center gap-2 self-start sm:self-center">
+          <!-- Bộ điều khiển nhạc nền -->
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/30 shadow-sm">
+            <button
+              id="btn-toggle-bgm"
+              type="button"
+              title="Bật/Tắt nhạc nền"
+              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/20 active:scale-95 text-white font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+              <span id="bgm-icon">🔇</span>
+              <span id="bgm-label">Nhạc nền</span>
+            </button>
+            <input
+              id="bgm-volume-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value="0.4"
+              title="Chỉnh âm lượng nhạc nền"
+              class="w-16 sm:w-20 accent-amber-300 cursor-pointer"
+            />
+          </div>
+
+          <button
+            id="btn-open-admin"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+          >
+            <span>⚙️</span>
+            <span>QUẢN TRỊ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thẻ audio ẩn phát file MP3 nhạc nền -->
+      <audio id="bg-music-audio" loop preload="auto"></audio>
+
+      <!-- Thông tin học sinh -->
+      <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
+        <div class="sm:col-span-2">
+          <label for="student-name" class="block text-xs font-medium text-blue-100 mb-1">Họ và tên học sinh</label>
+          <input
+            id="student-name"
+            type="text"
+            placeholder="Nhập họ và tên của em..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white text-slate-800 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-inner"
+          />
+        </div>
+        <div>
+          <label for="student-class" class="block text-xs font-medium text-blue-100 mb-1">Lớp</label>
+          <input
+            id="student-class"
+            type="text"
+            placeholder="VD: 9A1"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white text-slate-800 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-inner"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- THANH ĐIỀU HƯỚNG NHANH & TIẾN ĐỘ -->
+  <nav class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div id="quick-nav-links" class="flex items-center gap-1.5 overflow-x-auto py-0.5 max-w-full">
+        <!-- Render động các nút chuyển nhanh khu vực -->
+      </div>
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600 ml-auto">
+        <span class="hidden sm:inline">Tiến độ:</span>
+        <span id="progress-badge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
+          0%
+        </span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+    <!-- MỤC TIÊU & HƯỚNG DẪN -->
+    <section id="sec-intro" class="bg-white rounded-2xl shadow-sm border border-sky-200 overflow-hidden">
+      <div class="bg-sky-50 border-b border-sky-100 px-5 py-3.5 flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center text-base shadow-sm">🎯</span>
+        <h2 class="text-base sm:text-lg font-bold text-sky-900">MỤC TIÊU &amp; HƯỚNG DẪN LÀM BÀI</h2>
+      </div>
+      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 text-sm text-slate-700">
+        <div>
+          <h3 class="font-bold text-sky-800 mb-2 flex items-center gap-1.5">
+            <span>📌</span> Yêu cầu cần đạt:
+          </h3>
+          <ul id="lesson-objectives-list" class="space-y-1.5 list-disc list-inside leading-relaxed">
+            <li>Hệ thống hóa kiến thức về Cơ năng, Công, Công suất và Quang học (khúc xạ ánh sáng, thấu kính, kính lúp).</li>
+            <li>Vận dụng định luật Ohm, công thức điện năng, công suất điện và hiện tượng cảm ứng điện từ, dòng điện xoay chiều.</li>
+            <li>Phân biệt năng lượng hóa thạch với năng lượng tái tạo và các biện pháp sử dụng năng lượng hiệu quả, bảo vệ môi trường.</li>
+            <li>Nắm vững tính chất vật lí, dãy hoạt động hóa học của kim loại, phương pháp tách kim loại và hợp kim (gang, thép, inox, đuy-ra).</li>
+          </ul>
+        </div>
+        <div class="bg-sky-50/70 rounded-xl p-4 border border-sky-100">
+          <h3 class="font-bold text-sky-800 mb-2 flex items-center gap-1.5">
+            <span>📝</span> Hướng dẫn thao tác:
+          </h3>
+          <ul class="space-y-1.5 text-slate-600 leading-relaxed">
+            <li>• Nhập <strong>Họ và tên</strong>, <strong>Lớp</strong> ở đầu phiếu trước khi làm bài.</li>
+            <li>• Chọn đáp án trực tiếp trên phiếu cho từng khu vực bài tập.</li>
+            <li>• Kiểm tra kỹ các câu chưa trả lời trước khi bấm <strong>NỘP BÀI &amp; CHẤM ĐIỂM</strong>.</li>
+            <li>• Sau khi nộp, hệ thống tự động chấm điểm, tô xanh câu đúng (<span class="text-emerald-600 font-bold">✓</span>) và tô đỏ câu sai (<span class="text-rose-600 font-bold">✗</span>).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC KẾT QUẢ (HIỂN THỊ SAU KHI NỘP BÀI) -->
+    <section id="result-summary-card" class="hidden bg-white rounded-2xl shadow-md border-2 border-indigo-400 overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-indigo-100 font-semibold">KẾT QUẢ ĐÁNH GIÁ</p>
+          <h2 class="text-xl sm:text-2xl font-black">ĐIỂM CỦA EM: <span id="final-score-value" class="text-amber-300">0</span> / <span id="final-score-max">50</span></h2>
+        </div>
+        <div id="result-student-info" class="text-sm bg-white/15 px-3.5 py-2 rounded-xl border border-white/25"></div>
+      </div>
+      <div class="p-5">
+        <div id="result-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Render chi tiết điểm từng khu vực -->
+        </div>
+        <p id="result-feedback-msg" class="mt-4 text-sm font-medium text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200"></p>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 1: TRẮC NGHIỆM NHIỀU LỰA CHỌN -->
+    <section id="section-mcq" class="bg-white rounded-2xl shadow-sm border border-indigo-200 overflow-hidden">
+      <div class="bg-indigo-50 border-b border-indigo-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">I</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-indigo-950">KHU VỰC 1 – TRẮC NGHIỆM NHIỀU LỰA CHỌN</h2>
+            <p class="text-xs text-indigo-700">Chọn 01 phương án đúng nhất (A, B, C hoặc D) cho mỗi câu hỏi.</p>
+          </div>
+        </div>
+        <span id="badge-mcq" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-sm">
+          45 câu • 45 điểm
+        </span>
+      </div>
+      <div id="mcq-container" class="p-4 sm:p-5 space-y-4">
+        <!-- Render động câu hỏi trắc nghiệm -->
+      </div>
+    </section>
+
+    <!-- KHU VỰC 2: TRẮC NGHIỆM ĐÚNG / SAI -->
+    <section id="section-tf" class="bg-white rounded-2xl shadow-sm border border-emerald-200 overflow-hidden">
+      <div class="bg-emerald-50 border-b border-emerald-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-sm">II</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-emerald-950">KHU VỰC 2 – TRẮC NGHIỆM ĐÚNG / SAI</h2>
+            <p class="text-xs text-emerald-700">Đọc kỹ từng phát biểu a, b, c, d và chọn Đúng hoặc Sai.</p>
+          </div>
+        </div>
+        <span id="badge-tf" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm">
+          3 câu • 3 điểm
+        </span>
+      </div>
+      <div id="tf-container" class="p-4 sm:p-5 space-y-5">
+        <!-- Render động câu hỏi đúng/sai -->
+      </div>
+    </section>
+
+    <!-- KHU VỰC 3: NỐI CỘT -->
+    <section id="section-match" class="bg-white rounded-2xl shadow-sm border border-amber-200 overflow-hidden">
+      <div class="bg-amber-50 border-b border-amber-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold shadow-sm">III</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-amber-950">KHU VỰC 3 – TRẮC NGHIỆM NỐI CỘT</h2>
+            <p class="text-xs text-amber-800">Chọn nội dung ở Cột B tương ứng với mỗi khái niệm ở Cột A.</p>
+          </div>
+        </div>
+        <span id="badge-match" class="px-3 py-1 rounded-full bg-amber-600 text-white text-xs font-bold shadow-sm">
+          2 câu • 2 điểm
+        </span>
+      </div>
+      <div id="match-container" class="p-4 sm:p-5 space-y-6">
+        <!-- Render động câu hỏi nối cột -->
+      </div>
+    </section>
+
+    <!-- KHU VỰC 4: ĐIỀN KHUYẾT (BẬT/TẮT TRONG QUẢN TRỊ) -->
+    <section id="section-fill" class="hidden bg-white rounded-2xl shadow-sm border border-rose-200 overflow-hidden">
+      <div class="bg-rose-50 border-b border-rose-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-sm">IV</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-rose-950">KHU VỰC 4 – ĐIỀN KHUYẾT KIẾN THỨC</h2>
+            <p class="text-xs text-rose-700">Nhập từ hoặc cụm từ thích hợp vào ô trống.</p>
+          </div>
+        </div>
+        <span id="badge-fill" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-bold shadow-sm">
+          4 câu • 0 điểm
+        </span>
+      </div>
+      <div id="fill-container" class="p-4 sm:p-5 space-y-4">
+        <!-- Render động câu hỏi điền khuyết -->
+      </div>
+    </section>
+
+    <!-- KHU VỰC 5: KÉO THẢ HÌNH ẢNH (BẬT/TẮT TRONG QUẢN TRỊ) -->
+    <section id="section-dnd" class="hidden bg-white rounded-2xl shadow-sm border border-purple-200 overflow-hidden">
+      <div class="bg-purple-50 border-b border-purple-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shadow-sm">V</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-purple-950">KHU VỰC 5 – KÉO THẢ HÌNH ẢNH</h2>
+            <p class="text-xs text-purple-700">Kéo hình ảnh thả vào ô mô tả đúng (hoặc chạm chọn hình rồi chạm vào ô đáp án).</p>
+          </div>
+        </div>
+        <span id="badge-dnd" class="px-3 py-1 rounded-full bg-purple-600 text-white text-xs font-bold shadow-sm">
+          4 câu • 0 điểm
+        </span>
+      </div>
+      <div id="dnd-container" class="p-4 sm:p-5">
+        <!-- Render động kéo thả -->
+      </div>
+    </section>
+
+    <!-- KHU VỰC 6: VIDEO BÀI HỌC + ĐIỀN KHUYẾT (BẬT/TẮT TRONG QUẢN TRỊ) -->
+    <section id="section-video" class="hidden bg-white rounded-2xl shadow-sm border border-cyan-200 overflow-hidden">
+      <div class="bg-cyan-50 border-b border-cyan-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold shadow-sm">VI</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-cyan-950">KHU VỰC 6 – VIDEO ÔN TẬP &amp; ĐIỀN KHUYẾT</h2>
+            <p class="text-xs text-cyan-700">Xem video bài học bên dưới và điền thông tin còn thiếu.</p>
+          </div>
+        </div>
+        <span id="badge-video" class="px-3 py-1 rounded-full bg-cyan-600 text-white text-xs font-bold shadow-sm">
+          3 câu • 0 điểm
+        </span>
+      </div>
+      <div class="p-4 sm:p-5 space-y-5">
+        <div id="video-player-wrapper" class="rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 aspect-video flex items-center justify-center text-slate-300">
+          <!-- Render video từ URL hoặc file upload -->
+        </div>
+        <div id="video-fill-container" class="space-y-4">
+          <!-- Render câu hỏi điền khuyết theo video -->
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC NÚT HÀNH ĐỘNG CUỐI PHIẾU -->
+    <section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row items-center justify-center gap-4">
+      <button
+        id="btn-submit-worksheet"
+        type="button"
+        class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 active:scale-95 text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span>✅</span>
+        <span>NỘP BÀI &amp; CHẤM ĐIỂM</span>
+      </button>
+      <button
+        id="btn-reset-worksheet"
+        type="button"
+        class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-base border border-slate-300 transition flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <span>🔄</span>
+        <span>LÀM LẠI</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- MODAL XÁC THỰC MẬT KHẨU QUẢN TRỊ -->
+  <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-5 py-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-lg flex items-center gap-2"><span>🔐</span> Xác thực giáo viên</h3>
+        <button id="btn-close-auth" type="button" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-600">Vui lòng nhập mật khẩu quản trị để mở cài đặt phiếu học tập.</p>
+        <div>
+          <label for="admin-password-input" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu quản trị</label>
+          <input
+            id="admin-password-input"
+            type="password"
+            placeholder="Nhập mật khẩu..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+          />
+          <p id="admin-auth-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Mật khẩu không đúng. Vui lòng thử lại!</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-auth" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">Hủy</button>
+          <button id="btn-confirm-auth" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BẢNG ĐIỀU KHIỂN QUẢN TRỊ GIÁO VIÊN -->
+  <div id="admin-panel-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <!-- Header Modal -->
+      <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-lg flex items-center gap-2"><span>⚙️</span> CHẾ ĐỘ QUẢN TRỊ GIÁO VIÊN</h3>
+          <p class="text-xs text-blue-100">Tùy chỉnh nội dung, cấu trúc câu hỏi, thang điểm và học liệu đa phương tiện.</p>
+        </div>
+        <button id="btn-close-admin" type="button" class="w-9 h-9 rounded-xl hover:bg-white/20 flex items-center justify-center text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Body Modal (cuộn được) -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- 1. Thông tin chung -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+          <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wide">1. Thông tin bài học</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="cfg-lesson-title" class="block text-xs font-semibold text-slate-600 mb-1">Tên bài học</label>
+              <input id="cfg-lesson-title" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="cfg-subject" class="block text-xs font-semibold text-slate-600 mb-1">Môn học</label>
+              <input id="cfg-subject" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="cfg-grade" class="block text-xs font-semibold text-slate-600 mb-1">Khối lớp</label>
+              <input id="cfg-grade" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+          </div>
+          <div>
+            <label for="cfg-objectives" class="block text-xs font-semibold text-slate-600 mb-1">Nội dung / Mục tiêu bài học (mỗi dòng 1 ý)</label>
+            <textarea id="cfg-objectives" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></textarea>
+          </div>
+        </div>
+
+        <!-- 2. Cấu hình dạng câu hỏi & thang điểm -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wide">2. Cấu trúc dạng câu hỏi &amp; Thang điểm</h4>
+            <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-indigo-200">
+              <label for="cfg-total-score" class="text-xs font-bold text-indigo-800">Tổng điểm toàn phiếu:</label>
+              <input id="cfg-total-score" type="number" step="0.25" min="1" class="w-20 px-2 py-1 rounded-lg border border-indigo-300 text-sm font-bold text-indigo-900 text-center" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-200/70 text-slate-700 text-xs uppercase">
+                  <th class="p-2.5 rounded-tl-xl">Bật/Tắt</th>
+                  <th class="p-2.5">Khu vực câu hỏi</th>
+                  <th class="p-2.5 text-center">Số câu sử dụng</th>
+                  <th class="p-2.5 text-center rounded-tr-xl">Điểm tối đa</th>
+                </tr>
+              </thead>
+              <tbody id="cfg-sections-tbody" class="divide-y divide-slate-200 bg-white">
+                <!-- Render động các hàng cấu hình -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Kiểm tra tổng điểm -->
+          <div id="cfg-score-check-box" class="p-3 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span id="cfg-score-check-text">Tổng điểm các phần đang bật: 50 / 50</span>
+            <span id="cfg-score-check-icon">✅</span>
+          </div>
+        </div>
+
+        <!-- 3. Quản lý Video bài học -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wide">3. Video bài học (cho Khu vực 6)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-video-url" class="block text-xs font-semibold text-slate-600 mb-1">Đường dẫn Video (YouTube hoặc link MP4)</label>
+              <input id="cfg-video-url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="cfg-video-file" class="block text-xs font-semibold text-slate-600 mb-1">Hoặc tải Video từ máy tính</label>
+              <input id="cfg-video-file" type="file" accept="video/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 bg-white border border-slate-300 rounded-xl p-1" />
+            </div>
+          </div>
+          <div id="cfg-video-preview" class="hidden rounded-xl overflow-hidden bg-slate-900 max-h-56 flex items-center justify-center"></div>
+        </div>
+
+        <!-- 4. Upload / thay ảnh cho phần Kéo thả -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wide">4. Hình ảnh cho phần Kéo thả (Khu vực 5)</h4>
+          <p class="text-xs text-slate-500">Giáo viên có thể giữ hình minh họa mặc định hoặc tải ảnh mới từ máy tính cho từng thẻ.</p>
+          <div id="cfg-dnd-images-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Render động ô upload ảnh -->
+          </div>
+        </div>
+
+        <!-- 5. Quản lý Nhạc nền (.mp3) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wide">5. Nhạc nền bài học (.mp3)</h4>
+            <button id="btn-clear-audio" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-semibold cursor-pointer">
+              Xóa file MP3 đã chọn
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">
+            Tải file <strong>.mp3</strong> từ máy tính (hoặc nhập link/tên file .mp3 nằm cùng thư mục với phiếu học tập). Nếu không chọn file, hệ thống sẽ dùng giai điệu nhẹ mặc định.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-audio-file" class="block text-xs font-semibold text-slate-600 mb-1">Tải file nhạc nền (.mp3) từ máy tính</label>
+              <input id="cfg-audio-file" type="file" accept="audio/mpeg,audio/mp3,audio/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 bg-white border border-slate-300 rounded-xl p-1" />
+              <p id="cfg-audio-filename" class="text-xs text-indigo-700 font-medium mt-1"></p>
+            </div>
+            <div>
+              <label for="cfg-audio-url" class="block text-xs font-semibold text-slate-600 mb-1">Hoặc đường dẫn / tên file MP3 (VD: nhac-nen.mp3)</label>
+              <input id="cfg-audio-url" type="text" placeholder="https://... hoặc nhac-nen.mp3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <label for="cfg-audio-volume" class="text-xs font-semibold text-slate-600 shrink-0">Âm lượng mặc định:</label>
+            <input id="cfg-audio-volume" type="range" min="0" max="1" step="0.05" value="0.4" class="w-40 accent-indigo-600 cursor-pointer" />
+            <span id="cfg-audio-volume-val" class="text-xs font-bold text-indigo-700">40%</span>
+          </div>
+          <div id="cfg-audio-preview" class="hidden pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="bg-slate-100 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <button id="btn-reset-default-cfg" type="button" class="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs sm:text-sm font-bold cursor-pointer">
+          Khôi phục mặc định
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-admin" type="button" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 text-sm font-semibold cursor-pointer">
+            Đóng
+          </button>
+          <button id="btn-save-admin" type="button" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+            💾 Lưu cấu hình
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT XỬ LÝ TOÀN BỘ LOGIC PHIẾU HỌC TẬP -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================
+         1. DỮ LIỆU GỐC TỪ TÀI LIỆU GIÁO VIÊN CUNG CẤP (KHTN 9 HK1)
+         ========================================================== */
+      const STORAGE_KEY = 'PHT_KHTN9_ONTAP_HK1_CFG_V1';
+      const ADMIN_PASS = '1230';
+
+      // 45 câu Trắc nghiệm nhiều lựa chọn
+      const MCQ_BANK = [
+        { id: 1, q: 'Cơ năng của một vật được xác định bởi', options: { A: 'Tổng nhiệt năng và động năng', B: 'Tổng động năng và thế năng', C: 'Tổng thế năng và nhiệt năng', D: 'Tổng hóa năng và động năng' }, answer: 'B' },
+        { id: 2, q: 'Đơn vị nào sau đây là đơn vị của công cơ học?', options: { A: 'N.m', B: 'J.s', C: 'J/s.', D: 'N/m.' }, answer: 'A' },
+        { id: 3, q: 'Một người nhấc một vật có khối lượng 6 kg lên cao 1 m. Công mà người đó thực hiện được là', options: { A: '1800 J.', B: '180 J.', C: '60 J.', D: '1860 J.' }, answer: 'C' },
+        { id: 4, q: 'Đơn vị của công suất là', options: { A: 'W.', B: 'kW.', C: 'J/s.', D: 'Tất cả các đơn vị trên.' }, answer: 'D' },
+        { id: 5, q: 'Khi một chiếc đũa bị nhúng trong nước, ta thấy chiếc đũa như bị gãy khúc tại mặt phân cách là do', options: { A: 'Hiện tượng truyền thẳng ánh sáng', B: 'Hiện tượng phản xạ ánh sáng', C: 'Hiện tượng tạo bóng đen sau vật chắn', D: 'Hiện tượng khúc xạ ánh sáng' }, answer: 'D' },
+        { id: 6, q: 'Hoàn thành câu phát biểu sau: “Hiện tượng khúc xạ ánh sáng là hiện tượng tia sáng khi truyền từ môi trường trong suốt này sang môi trường trong suốt khác, tia sáng bị …… tại mặt phân cách giữa hai môi trường”', options: { A: 'gãy khúc.', B: 'uốn cong.', C: 'dừng lại.', D: 'quay trở lại.' }, answer: 'A' },
+        { id: 7, q: 'Khi nói về kính lúp, phát biểu nào sau đây là sai?', options: { A: 'Kính lúp là dụng cụ quang bổ trợ cho mắt để quan sát các vật nhỏ', B: 'Vật cần quan sát đặt trước kính lúp cho ảnh ảo có số phóng đại lớn', C: 'Kính lúp đơn giản là một thấu kính hội tụ có tiêu cự ngắn', D: 'Vật cần quan sát đặt trước kính lúp cho ảnh thật có số phóng đại lớn' }, answer: 'D' },
+        { id: 8, q: 'Câu nào sau đây là đúng khi nói về thấu kính', options: { A: 'Trục chính của thấu kính là đường thẳng bất kì không vuông góc thấu kính', B: 'Quang tâm của thấu kính cách đều hai tiêu điểm', C: 'Khoảng cách giữa hai tiêu điểm gọi là tiêu cự', D: 'Quang tâm của thấu kính kí hiệu là F' }, answer: 'B' },
+        { id: 9, q: 'Kính lúp đơn giản được cấu tạo bởi một', options: { A: 'thấu kính phân kì có tiêu cự ngắn', B: 'lăng kính thuỷ tinh có góc chiết quang nhỏ', C: 'thấu kính hội tụ có tiêu cự ngắn', D: 'lăng kính thuỷ tinh có góc chiết quang là góc vuông' }, answer: 'C' },
+        { id: 10, q: 'Cường độ dòng điện chạy qua đoạn dây dẫn phụ thuộc như thế nào vào hiệu điện thế giữa hai đầu dây dẫn đó', options: { A: 'Không thay đổi khi hiệu điện thế thay đổi', B: 'Tỉ lệ nghịch với hiệu điện thế', C: 'Tỉ lệ thuận với hiệu điện thế', D: 'Lúc tăng, lúc giảm' }, answer: 'C' },
+        { id: 11, q: 'Điện trở của dây dẫn không phụ thuộc yếu tố nào dưới đây?', options: { A: 'Vật liệu làm dây', B: 'Khối lượng dây', C: 'Chiều dài dây', D: 'Tiết diện dây' }, answer: 'B' },
+        { id: 12, q: 'Trên nhiều dụng cụ điện trong gia đình thường có ghi 220V và số oát (W). Số oát này có ý nghĩa gì?', options: { A: 'Công suất tiêu thụ điện của dụng cụ khi nó được sử dụng với những hiệu điện thế nhỏ hơn 220V', B: 'Công mà dòng điện thực hiện trong 1 phút khi dụng cụ này được sử dụng với đúng hiệu điện thế 220V', C: 'Công suất tiêu thụ điện của dụng cụ khi nó được sử dụng với đúng hiệu điện thế 220V', D: 'Điện năng mà dụng cụ tiêu thụ trong một giờ khi nó được sử dụng với đúng hiệu điện thế 220V' }, answer: 'C' },
+        { id: 13, q: 'Năng lượng điện của đoạn mạch không tỉ lệ thuận với', options: { A: 'Hiệu điện thế', B: 'Nhiệt độ của vật dẫn trong mạch', C: 'Cường độ dòng điện trong mạch', D: 'Thời gian dòng điện chạy qua mạch' }, answer: 'B' },
+        { id: 14, q: 'Điện năng chuyển hóa chủ yếu thành nhiệt năng trong hoạt động của các dụng cụ và thiết bị nào sau đây?', options: { A: 'Máy bơm nước', B: 'Bàn là điện', C: 'Đèn dây tóc', D: 'Máy khoan' }, answer: 'B' },
+        { id: 15, q: 'Đặt vào hai đầu điện trở R hiệu điện thế 12V thì cường độ dòng điện qua nó là 0,015A. Điện trở R có giá trị bao nhiêu?', options: { A: '800 Ω', B: '180 Ω', C: '0,8 Ω', D: '0,18 Ω' }, answer: 'A' },
+        { id: 16, q: 'Trong quạt điện, điện năng chuyển hóa thành các dạng năng lượng nào?', options: { A: 'Nhiệt năng, quang năng', B: 'Cơ năng, quang năng', C: 'Cơ năng, hóa năng', D: 'Cơ năng, nhiệt năng' }, answer: 'D' },
+        { id: 17, q: 'Hệ thức định luật Ohm được biểu thị thế nào?', options: { A: 'I = U.R', B: 'I = U/R', C: 'I = R/U', D: 'R = I/U' }, answer: 'B' },
+        { id: 18, q: 'Năng lượng điện tiêu thụ của một đoạn mạch cho biết', options: { A: 'Lượng điện năng đang có trong mạch.', B: 'Lượng điện năng chuyển hóa thành dạng năng lượng khác trong đoạn mạch.', C: 'Lượng điện năng có ích của mạch.', D: 'Thời gian sử dụng điện của mạch.' }, answer: 'B' },
+        { id: 19, q: 'Cách làm nào dưới đây có thể tạo ra dòng điện cảm ứng?', options: { A: 'Nối hai cực của pin vào hai đầu cuộn dây dẫn.', B: 'Nối hai cực của nam châm vào hai đầu cuộn dây dẫn.', C: 'Đưa một cực của acquy từ ngoài vào trong lòng một cuộn dây dẫn kín.', D: 'Đưa một cực của nam châm từ ngoài vào trong lòng một cuộn dây dẫn kín.' }, answer: 'D' },
+        { id: 20, q: 'Nguyên tắc tạo dòng điện xoay chiều dựa trên', options: { A: 'Hiện tượng phản xạ', B: 'Hiện tượng cảm ứng điện từ', C: 'Hiện tượng tán sắc', D: 'Hiện tượng nhiễm điện' }, answer: 'B' },
+        { id: 21, q: 'Dòng điện xoay chiều là', options: { A: 'dòng điện có cường độ và chiều không đổi theo thời gian', B: 'dòng điện có chiều từ trái qua số đường sức từ xuyên qua tiết diện S của cuộn dây tăng lên.', C: 'dòng điện có cường độ và chiều luân phiên đổi theo thời gian', D: 'số đường sức từ xuyên qua tiết diện S của cuộn dây không thay đổi.' }, answer: 'C' },
+        { id: 22, q: 'Trường hợp nào dưới đây, trong cuộn dây dẫn kín xuất hiện dòng điện cảm ứng?', options: { A: 'Số đường sức từ qua tiết diện S của cuộn dây dẫn kín lớn.', B: 'Số đường sức từ qua tiết diện S của cuộn dây dẫn kín biến thiên.', C: 'Số đường sức từ qua tiết diện S của cuộn dây dẫn kín được giữ không thay đổi.', D: 'Từ trường xuyên qua tiết diện S của cuộn dây dẫn kín mạnh.' }, answer: 'B' },
+        { id: 23, q: 'Khi tiến hành thí nghiệm cho dòng điện chạy qua đùi ếch thì đùi ếch co lại, đó là tác dụng nào của dòng điện?', options: { A: 'Tác dụng hóa học', B: 'Tác dụng từ', C: 'Tác dụng sinh lí', D: 'Tác dụng nhiệt' }, answer: 'C' },
+        { id: 24, q: 'Dòng điện xoay chiều chạy qua nam châm điện hút được đinh sắt gây ra tác dụng gì?', options: { A: 'Nhiệt', B: 'Phát sáng', C: 'Từ', D: 'Sinh lí' }, answer: 'C' },
+        { id: 25, q: 'Đâu không phải là năng lượng hóa thạch?', options: { A: 'Dầu mỏ', B: 'Than đá', C: 'Khí thiên nhiên', D: 'Năng lượng sóng biển' }, answer: 'D' },
+        { id: 26, q: 'Đâu không phải là ưu điểm của năng lượng hóa thạch?', options: { A: 'Nguồn sẵn có', B: 'Không bị cạn kiệt', C: 'Dễ khai thác', D: 'Dễ tích trữ khối lượng lớn' }, answer: 'B' },
+        { id: 27, q: 'Đâu không phải nhược điểm của năng lượng từ gió:', options: { A: 'Phát thải khí gây hiệu ứng nhà kính', B: 'Hiệu suất chuyển đổi năng lượng thấp', C: 'Giá thành đầu tư ban đầu cao', D: 'Các nhà máy điện gió phát ra tiếng ồn gây ảnh hưởng đến môi trường sống của sinh vật' }, answer: 'A' },
+        { id: 28, q: 'Năng lượng nào sau đây là năng lượng tái tạo?', options: { A: 'Năng lượng gió', B: 'Năng lượng khí đốt', C: 'Năng lượng dầu mỏ', D: 'Năng lượng đốt cháy gỗ' }, answer: 'A' },
+        { id: 29, q: 'Cách nào sau đây được sử dụng năng lượng của các thiết bị một cách hiệu quả?', options: { A: 'Sử dụng tối đa công suất thiết bị', B: 'Duy trì chế độ tự động chạy khi không sử dụng', C: 'Tắt thiết bị khi không sử dụng', D: 'Không cần tắt các thiết bị điện' }, answer: 'C' },
+        { id: 30, q: 'Biện pháp nào sau đây được sử dụng để bảo vệ môi trường?', options: { A: 'Giảm diện tích đất nông nghiệp', B: 'Đốt rơm rạ sau mùa thu hoạch', C: 'Giảm lượng chất thải sinh hoạt', D: 'Tăng phương tiện cá nhân sử dụng xăng dầu' }, answer: 'C' },
+        { id: 31, q: 'Đâu không phải tính chất vật lí chung của kim loại?', options: { A: 'Tính hiếm', B: 'Tính dẻo.', C: 'Tính dẫn điện, dẫn nhiệt.', D: 'Ánh kim.' }, answer: 'A' },
+        { id: 32, q: 'Người ta có thể dát mỏng được nhôm thành thìa, chậu, giấy gói bánh kẹo là do nhôm có tính', options: { A: 'Dẻo', B: 'Dẫn điện.', C: 'Dẫn nhiệt.', D: 'Ánh kim' }, answer: 'A' },
+        { id: 33, q: 'Trong các kim loại: Al, Ag, Au, Fe, Cu thì kim loại dẫn điện tốt nhất là:', options: { A: 'Cu', B: 'Al', C: 'Ag', D: 'Au' }, answer: 'C' },
+        { id: 34, q: 'Vì sao phải bảo quản sodium, potassium bằng cách ngâm trong dầu hỏa?', options: { A: 'Vì ngăn chúng tiếp xúc với oxygen và hơi nước trong không khí.', B: 'Vì ngăn chúng phản ứng với CO₂ trong không khí.', C: 'Vì chúng chỉ ở dạng rắn khi được ngâm trong dầu hỏa.', D: 'Vì ngăn không cho chúng bốc hơi.' }, answer: 'A' },
+        { id: 35, q: 'Chọn phát biểu đúng nhất.', options: { A: 'Tất cả các kim loại đều phản ứng được với dung dịch HCl, H₂SO₄ loãng.', B: 'Kim loại sắt (iron) khi tác dụng với dung dịch HCl và khí Cl₂ cho cùng một loại muối.', C: 'Có thể đựng acid HCl trong bình bằng nhôm do nhôm không tác dụng với HCl.', D: 'Kim loại đồng (Cu) không tác dụng được với dung dịch HCl do hoạt động hóa học yếu.' }, answer: 'D' },
+        { id: 36, q: 'Cho dây sắt (iron) quấn hình lò xo (đã được nung nóng đỏ) vào lọ đựng khí chlorine. Hiện tượng xảy ra là', options: { A: 'Sắt cháy tạo thành khói trắng dày đặc bám vào thành bình.', B: 'Không thấy hiện tượng phản ứng.', C: 'Sắt cháy sáng tạo thành khói màu nâu đỏ.', D: 'Sắt cháy sáng tạo thành khói màu đen.' }, answer: 'C' },
+        { id: 37, q: 'Dãy kim loại được sắp xếp theo chiều hoạt động hóa học giảm dần là', options: { A: 'Na, Mg, Zn.', B: 'Al, Zn, Na.', C: 'Mg, Al, Na.', D: 'Pb, Al, Mg.' }, answer: 'A' },
+        { id: 38, q: 'Trong các kim loại: Al, Mg, Fe và Cu, kim loại có mức độ hoạt động mạnh nhất là', options: { A: 'Cu', B: 'Mg', C: 'Fe', D: 'Al' }, answer: 'B' },
+        { id: 39, q: 'Có bao nhiêu phương pháp để tách kim loại ra khỏi hợp chất của nó?', options: { A: '1', B: '2', C: '3', D: '4' }, answer: 'C' },
+        { id: 40, q: 'Phương pháp chung để điều chế các kim loại Na, Ca, Al trong công nghiệp là', options: { A: 'điện phân nóng chảy.', B: 'điện phân dung dịch.', C: 'nhiệt luyện.', D: 'thủy luyện.' }, answer: 'A' },
+        { id: 41, q: 'Phát biểu nào sau đây đúng?', options: { A: 'Hợp kim là vật liệu kim loại có chứa một kim loại cơ bản và một số kim loại hoặc phi kim khác.', B: 'Không có tính dẫn điện, dẫn nhiệt, tính dẻo và ánh kim.', C: 'Hay bị gỉ, mềm, chịu nhiệt tốt, chịu ma sát tốt.', D: 'Hợp kim là vật liệu kim loại có chứa hai kim loại cơ bản.' }, answer: 'A' },
+        { id: 42, q: 'Gang và thép là hợp kim của', options: { A: 'aluminium và copper.', B: 'iron và carbon.', C: 'carbon và silicon.', D: 'iron và aluminium' }, answer: 'B' },
+        { id: 43, q: 'Hàm lượng carbon trong thép chiếm:', options: { A: 'Dưới 2%.', B: 'Trên 2%.', C: 'Từ 2% đến 5%.', D: 'Trên 5%.' }, answer: 'A' },
+        { id: 44, q: 'Tính chất đặc trưng của inox là', options: { A: 'nhẹ và bền.', B: 'giòn.', C: 'cứng và khó bị gỉ.', D: 'dẫn điện tốt.' }, answer: 'C' },
+        { id: 45, q: 'Nguyên tắc sản xuất thép là', options: { A: 'Làm tăng hàm lượng C có trong gang.', B: 'Làm giảm hàm lượng C có trong gang.', C: 'Làm giảm hàm lượng các nguyên tố C, Si, Mn… có trong gang.', D: 'Làm giảm hàm lượng của Fe có trong gang.' }, answer: 'C' }
+      ];
+
+      // 3 câu Đúng / Sai (mỗi câu 4 ý a, b, c, d)
+      const TF_BANK = [
+        {
+          id: 46,
+          title: 'Câu 46. Phát biểu về các kim loại sau đây là đúng hay sai?',
+          items: [
+            { key: 'a', text: 'Vàng (gold) là kim loại dẻo nhất nên được sử dụng làm đồ trang sức.', answer: true },
+            { key: 'b', text: 'Đồng (copper) dẫn điện kém bạc (silver) nhưng vẫn được sử dụng làm dây dẫn điện trong gia đình do giá thành rẻ hơn.', answer: true },
+            { key: 'c', text: 'Giấy bạc được sử dụng để bọc thực phẩm, đồ nướng có thành phần chính là bạc.', answer: false, explain: 'Thành phần chính là nhôm (Al).' },
+            { key: 'd', text: 'Kim loại thủy ngân (mercury) điều kiện thường ở trạng thái lỏng, được sử dụng làm nhiệt kế để đo nhiệt độ.', answer: true }
+          ]
+        },
+        {
+          id: 47,
+          title: 'Câu 47. Phát biểu về ý nghĩa của dãy hoạt động hóa học của kim loại sau đây là đúng hay sai?',
+          items: [
+            { key: 'a', text: 'Mức độ hoạt động hóa học của kim loại tăng dần từ trái sang phải trong dãy.', answer: false, explain: 'Mức độ hoạt động giảm dần từ trái sang phải.' },
+            { key: 'b', text: 'Kim loại đứng trước Mg phản ứng với nước ở nhiệt độ thường.', answer: true },
+            { key: 'c', text: 'Kim loại đứng trước H tác dụng được với dung dịch acid giải phóng khí hydrogen.', answer: true },
+            { key: 'd', text: 'Kim loại đứng sau H có thể đẩy kim loại đứng trước ra khỏi dung dịch muối.', answer: false, explain: 'Kim loại đứng trước (từ Mg trở đi) đẩy kim loại đứng sau ra khỏi dung dịch muối.' }
+          ]
+        },
+        {
+          id: 48,
+          title: 'Câu 48. Trong bếp nhà bạn Minh có các thiết bị sau: nồi cơm điện, lò nướng điện, máy đánh trứng, bóng đèn điện. Các phát biểu sau là đúng hay sai?',
+          items: [
+            { key: 'a', text: 'Khi các thiết bị trên hoạt động luôn luôn có một phần năng lượng điện được chuyển hóa thành nhiệt năng.', answer: true },
+            { key: 'b', text: 'Các thiết bị: nồi cơm điện, lò nướng điện hoạt động dựa trên tác dụng nhiệt của dòng điện.', answer: true },
+            { key: 'c', text: 'Dòng điện chạy qua đèn làm đèn sáng chứng tỏ dòng điện có tác dụng từ.', answer: false, explain: 'Đèn sáng là do tác dụng phát sáng (hoặc nhiệt phát sáng).' },
+            { key: 'd', text: 'Máy đánh trứng khi hoạt động chỉ chuyển hóa điện năng thành cơ năng.', answer: false, explain: 'Còn có một phần điện năng chuyển hóa thành nhiệt năng.' }
+          ]
+        }
+      ];
+
+      // 2 câu Nối cột (mỗi câu 4 cặp)
+      const MATCH_BANK = [
+        {
+          id: 49,
+          title: 'Câu 49. Chọn nội dung ở cột A ứng với cột B để tạo nội dung đúng',
+          colA: [
+            { id: '1', label: '1. Lăng kính', answer: 'b' },
+            { id: '2', label: '2. Thấu kính phân kì', answer: 'c' },
+            { id: '3', label: '3. Thấu kính hội tụ', answer: 'd' },
+            { id: '4', label: '4. Kính lúp', answer: 'a' }
+          ],
+          colB: [
+            { key: 'a', text: 'Là thấu kính hội tụ có tiêu cự ngắn để quan sát các vật nhỏ ở gần.' },
+            { key: 'b', text: 'Là một khối trong suốt được giới hạn bởi hai mặt phẳng không song song và có dạng lăng trụ tam giác.' },
+            { key: 'c', text: 'Luôn cho ảnh ảo, cùng chiều và nhỏ hơn vật đối với mọi vị trí của vật.' },
+            { key: 'd', text: 'Có phần rìa mỏng hơn phần giữa, vật đặt trong tiêu cự cho ảnh ảo, cùng chiều, lớn hơn vật.' }
+          ]
+        },
+        {
+          id: 50,
+          title: 'Câu 50. Chọn nội dung ở cột A ứng với cột B để tạo nội dung đúng',
+          colA: [
+            { id: '1', label: '1. Gang', answer: 'b' },
+            { id: '2', label: '2. Thép', answer: 'c' },
+            { id: '3', label: '3. Inox', answer: 'd' },
+            { id: '4', label: '4. Đuy-ra (duralumin)', answer: 'a' }
+          ],
+          colB: [
+            { key: 'a', text: 'Hợp kim của nhôm với đồng, manganese và magnesium; nhẹ, bền, dùng chế tạo máy bay, ô tô.' },
+            { key: 'b', text: 'Hợp kim của sắt với carbon (2–5%) và một số nguyên tố khác.' },
+            { key: 'c', text: 'Hợp kim của sắt với carbon (dưới 2%), có độ cứng, độ đàn hồi và độ bền cao.' },
+            { key: 'd', text: 'Hợp kim của sắt, carbon và các nguyên tố như chromium, nickel, cứng và khó bị gỉ.' }
+          ]
+        }
+      ];
+
+      // Khu vực mở rộng (bật trong Quản trị nếu giáo viên muốn thêm): Điền khuyết
+      const FILL_BANK = [
+        { id: 'f1', before: 'Hiện tượng khúc xạ ánh sáng là hiện tượng tia sáng khi truyền từ môi trường trong suốt này sang môi trường trong suốt khác bị', after: 'tại mặt phân cách giữa hai môi trường.', answers: ['gãy khúc', 'gay khuc'] },
+        { id: 'f2', before: 'Trong các kim loại Al, Ag, Au, Fe, Cu thì kim loại dẫn điện tốt nhất là', after: '(viết tên tiếng Việt hoặc kí hiệu hóa học).', answers: ['bạc', 'ag', 'silver', 'bac'] },
+        { id: 'f3', before: 'Hợp kim của sắt với carbon có hàm lượng carbon dưới 2% được gọi là', after: '.', answers: ['thép', 'thep'] },
+        { id: 'f4', before: 'Hệ thức của định luật Ohm là I =', after: '(viết dạng phân số không dấu cách).', answers: ['u/r'] }
+      ];
+
+      // Khu vực mở rộng: Kéo thả hình ảnh (có SVG minh họa mặc định + hỗ trợ upload ảnh từ máy)
+      const DND_BANK = [
+        {
+          id: 'd1',
+          label: 'Kính lúp',
+          targetText: 'Thấu kính hội tụ có tiêu cự ngắn dùng để quan sát vật nhỏ.',
+          defaultSvg: `<svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><circle cx="44" cy="44" r="24" fill="#dbeafe" stroke="#2563eb" stroke-width="6"/><line x1="62" y1="62" x2="86" y2="86" stroke="#1e40af" stroke-width="8" stroke-linecap="round"/><path d="M34 36 Q44 28 52 34" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>`
+        },
+        {
+          id: 'd2',
+          label: 'Bàn là điện',
+          targetText: 'Thiết bị chuyển hóa điện năng chủ yếu thành nhiệt năng.',
+          defaultSvg: `<svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><path d="M18 68 L82 68 L74 44 Q55 38 30 48 Z" fill="#fecdd3" stroke="#e11d48" stroke-width="4"/><path d="M35 46 L42 32 L70 32 L74 44" fill="none" stroke="#9f1239" stroke-width="5" stroke-linejoin="round"/><rect x="16" y="68" width="68" height="8" rx="3" fill="#475569"/></svg>`
+        },
+        {
+          id: 'd3',
+          label: 'Lăng kính',
+          targetText: 'Khối trong suốt dạng lăng trụ tam giác giới hạn bởi hai mặt phẳng không song song.',
+          defaultSvg: `<svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><polygon points="50,18 18,78 82,78" fill="#e0e7ff" stroke="#4f46e5" stroke-width="5" stroke-linejoin="round"/><line x1="8" y1="54" x2="34" y2="54" stroke="#f59e0b" stroke-width="3"/><line x1="66" y1="54" x2="92" y2="66" stroke="#ef4444" stroke-width="3"/></svg>`
+        },
+        {
+          id: 'd4',
+          label: 'Quạt điện',
+          targetText: 'Thiết bị chuyển hóa điện năng thành cơ năng và một phần nhiệt năng.',
+          defaultSvg: `<svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto"><circle cx="50" cy="44" r="28" fill="#ecfdf5" stroke="#059669" stroke-width="4"/><circle cx="50" cy="44" r="6" fill="#047857"/><path d="M50 38 C42 22 58 22 50 38 M56 44 C72 36 72 52 56 44 M50 50 C58 66 42 66 50 50 M44 44 C28 52 28 36 44 44" fill="#34d399"/><line x1="50" y1="72" x2="50" y2="86" stroke="#065f46" stroke-width="5"/><line x1="34" y1="86" x2="66" y2="86" stroke="#065f46" stroke-width="6" stroke-linecap="round"/></svg>`
+        }
+      ];
+
+      // Khu vực mở rộng: Video + Điền khuyết
+      const VIDEO_FILL_BANK = [
+        { id: 'vf1', before: 'Trong cuộn dây dẫn kín xuất hiện dòng điện cảm ứng khi số đường sức từ xuyên qua tiết diện S của cuộn dây', after: '.', answers: ['biến thiên', 'bien thien', 'thay đổi', 'thay doi'] },
+        { id: 'vf2', before: 'Phương pháp chung để tách các kim loại hoạt động mạnh như Na, Ca, Al trong công nghiệp là', after: '.', answers: ['điện phân nóng chảy', 'dien phan nong chay'] },
+        { id: 'vf3', before: 'Năng lượng', after: 'là một dạng năng lượng tái tạo, không phát thải khí gây hiệu ứng nhà kính.', answers: ['gió', 'gio', 'mặt trời', 'mat troi', 'sóng biển', 'song bien'] }
+      ];
+
+      /* ==========================================================
+         2. CẤU HÌNH MẶC ĐỊNH (ĐÚNG THEO GIÁO VIÊN NHẬP: 45 + 3 + 2 = 50)
+         ========================================================== */
+      function getDefaultConfig() {
+        return {
+          lessonTitle: 'ÔN TẬP CUỐI HK1',
+          subject: 'Khoa học tự nhiên',
+          grade: '9',
+          objectives: [
+            'Hệ thống hóa kiến thức về Cơ năng, Công, Công suất và Quang học (khúc xạ ánh sáng, thấu kính, kính lúp).',
+            'Vận dụng định luật Ohm, công thức điện năng, công suất điện và hiện tượng cảm ứng điện từ, dòng điện xoay chiều.',
+            'Phân biệt năng lượng hóa thạch với năng lượng tái tạo và các biện pháp sử dụng năng lượng hiệu quả, bảo vệ môi trường.',
+            'Nắm vững tính chất vật lí, dãy hoạt động hóa học của kim loại, phương pháp tách kim loại và hợp kim (gang, thép, inox, đuy-ra).'
+          ],
+          totalScore: 50,
+          sections: {
+            mcq: { enabled: true, label: 'Trắc nghiệm nhiều lựa chọn', count: 45, maxCount: MCQ_BANK.length, maxScore: 45 },
+            tf: { enabled: true, label: 'Trắc nghiệm Đúng / Sai', count: 3, maxCount: TF_BANK.length, maxScore: 3 },
+            match: { enabled: true, label: 'Trắc nghiệm Nối cột', count: 2, maxCount: MATCH_BANK.length, maxScore: 2 },
+            fill: { enabled: false, label: 'Điền khuyết kiến thức', count: 4, maxCount: FILL_BANK.length, maxScore: 0 },
+            dnd: { enabled: false, label: 'Kéo thả hình ảnh', count: 4, maxCount: DND_BANK.length, maxScore: 0 },
+            video: { enabled: false, label: 'Video bài học + Điền khuyết', count: 3, maxCount: VIDEO_FILL_BANK.length, maxScore: 0 }
+          },
+          videoUrl: '',
+          videoUploadedDataUrl: '',
+          dndCustomImages: {}, // { d1: dataUrl, ... }
+          audioUrl: '',
+          audioUploadedDataUrl: '',
+          audioFileName: '',
+          audioVolume: 0.4
+        };
+      }
+
+      // Trạng thái hiện tại
+      let config = loadConfig();
+      let isSubmitted = false;
+      let selectedDndCardId = null; // Hỗ trợ chạm chọn ảnh -> chạm ô đích
+      let dndAssignments = {}; // { slotId: cardId }
+      let tempVideoObjectUrl = ''; // Lưu URL tạm nếu file video lớn vượt localStorage
+      let tempDndImages = {}; // Lưu ảnh tải lên trong phiên làm việc
+      let tempAudioObjectUrl = ''; // Lưu URL tạm cho file MP3 tải lên
+      let isBgmPlaying = false;
+      let fallbackAudioCtx = null;
+      let fallbackLoopTimer = null;
+      let fallbackMasterGain = null;
+
+      /* ==========================================================
+         3. HÀM TIỆN ÍCH (TOAST, LƯU LOCALSTORAGE, LÀM TRÒN ĐIỂM)
+         ========================================================== */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          info: 'bg-slate-800 text-white border-slate-700',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          warning: 'bg-amber-500 text-white border-amber-400',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function roundScore(num) {
+        return Math.round((num + Number.EPSILON) * 100) / 100;
+      }
+
+      function normalizeText(str) {
+        return (str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function loadConfig() {
+        const def = getDefaultConfig();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const parsed = JSON.parse(raw);
+          // Hợp nhất an toàn để không thiếu khóa
+          const merged = {
+            ...def,
+            ...parsed,
+            sections: {
+              mcq: { ...def.sections.mcq, ...(parsed.sections?.mcq || {}) },
+              tf: { ...def.sections.tf, ...(parsed.sections?.tf || {}) },
+              match: { ...def.sections.match, ...(parsed.sections?.match || {}) },
+              fill: { ...def.sections.fill, ...(parsed.sections?.fill || {}) },
+              dnd: { ...def.sections.dnd, ...(parsed.sections?.dnd || {}) },
+              video: { ...def.sections.video, ...(parsed.sections?.video || {}) }
+            },
+            dndCustomImages: parsed.dndCustomImages || {}
+          };
+          return merged;
+        } catch (err) {
+          console.warn('Không thể đọc cấu hình từ localStorage:', err);
+          return def;
+        }
+      }
+
+      function saveConfigToStorage(cfg) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+          return true;
+        } catch (err) {
+          // Nếu dung lượng ảnh/video/nhạc quá lớn, lưu bản gọn không chứa dataUrl lớn
+          try {
+            const lite = { ...cfg, videoUploadedDataUrl: '', audioUploadedDataUrl: '' };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(lite));
+            showToast('Đã áp dụng cấu hình! (File âm thanh/video dung lượng lớn chỉ lưu trong phiên hiện tại).', 'warning');
+            return true;
+          } catch (e2) {
+            showToast('Đã áp dụng cấu hình trong phiên hiện tại (vượt bộ nhớ trình duyệt).', 'warning');
+            return false;
+          }
+        }
+      }
+
+      /* ==========================================================
+         3B. QUẢN LÝ NHẠC NỀN (MP3 TẢI LÊN + NHẠC DỰ PHÒNG NHẸ NHÀNG)
+         ========================================================== */
+      const bgmAudioEl = document.getElementById('bg-music-audio');
+      const bgmToggleBtn = document.getElementById('btn-toggle-bgm');
+      const bgmIconEl = document.getElementById('bgm-icon');
+      const bgmLabelEl = document.getElementById('bgm-label');
+      const bgmVolumeSlider = document.getElementById('bgm-volume-slider');
+
+      function getActiveAudioSource() {
+        return tempAudioObjectUrl || config.audioUploadedDataUrl || (config.audioUrl || '').trim();
+      }
+
+      function updateBgmUI() {
+        if (isBgmPlaying) {
+          bgmIconEl.textContent = '🔊';
+          bgmLabelEl.textContent = 'Đang phát';
+        } else {
+          bgmIconEl.textContent = '🔇';
+          bgmLabelEl.textContent = 'Nhạc nền';
+        }
+      }
+
+      function stopFallbackSynth() {
+        if (fallbackLoopTimer) {
+          clearInterval(fallbackLoopTimer);
+          fallbackLoopTimer = null;
+        }
+        if (fallbackAudioCtx && fallbackAudioCtx.state !== 'closed') {
+          try { fallbackAudioCtx.close(); } catch (e) {}
+        }
+        fallbackAudioCtx = null;
+        fallbackMasterGain = null;
+      }
+
+      // Giai điệu nhẹ nhàng không lời khi chưa tải file MP3
+      function startFallbackSynth(volume) {
+        stopFallbackSynth();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        fallbackAudioCtx = new AudioCtx();
+        fallbackMasterGain = fallbackAudioCtx.createGain();
+        fallbackMasterGain.gain.value = volume * 0.25;
+        fallbackMasterGain.connect(fallbackAudioCtx.destination);
+
+        const notes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+        let step = 0;
+
+        const playNote = () => {
+          if (!fallbackAudioCtx || !fallbackMasterGain) return;
+          const now = fallbackAudioCtx.currentTime;
+          const osc = fallbackAudioCtx.createOscillator();
+          const noteGain = fallbackAudioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          noteGain.gain.setValueAtTime(0.001, now);
+          noteGain.gain.exponentialRampToValueAtTime(0.6, now + 0.08);
+          noteGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+          osc.connect(noteGain);
+          noteGain.connect(fallbackMasterGain);
+          osc.start(now);
+          osc.stop(now + 1.15);
+          step++;
+        };
+
+        playNote();
+        fallbackLoopTimer = setInterval(playNote, 950);
+      }
+
+      function applyAudioSourceToPlayer(autoResumeIfPlaying = false) {
+        const src = getActiveAudioSource();
+        const vol = typeof config.audioVolume === 'number' ? config.audioVolume : 0.4;
+        bgmVolumeSlider.value = vol;
+        bgmAudioEl.volume = vol;
+
+        if (src) {
+          stopFallbackSynth();
+          if (bgmAudioEl.src !== src) {
+            bgmAudioEl.src = src;
+          }
+          if (autoResumeIfPlaying && isBgmPlaying) {
+            bgmAudioEl.play().catch(() => {
+              isBgmPlaying = false;
+              updateBgmUI();
+            });
+          }
+        } else {
+          bgmAudioEl.pause();
+          bgmAudioEl.removeAttribute('src');
+          if (autoResumeIfPlaying && isBgmPlaying) {
+            startFallbackSynth(vol);
+          }
+        }
+      }
+
+      function toggleBackgroundMusic() {
+        const src = getActiveAudioSource();
+        const vol = parseFloat(bgmVolumeSlider.value) || 0.4;
+
+        if (isBgmPlaying) {
+          bgmAudioEl.pause();
+          stopFallbackSynth();
+          isBgmPlaying = false;
+          updateBgmUI();
+          return;
+        }
+
+        if (src) {
+          if (bgmAudioEl.src !== src) bgmAudioEl.src = src;
+          bgmAudioEl.volume = vol;
+          bgmAudioEl.play()
+            .then(() => {
+              isBgmPlaying = true;
+              updateBgmUI();
+            })
+            .catch(() => {
+              showToast('Không phát được file MP3. Hãy kiểm tra lại đường dẫn hoặc tải lại file trong ⚙️ QUẢN TRỊ.', 'error');
+              isBgmPlaying = false;
+              updateBgmUI();
+            });
+        } else {
+          startFallbackSynth(vol);
+          isBgmPlaying = true;
+          updateBgmUI();
+          showToast('Đang phát nhạc nền mặc định. Bạn có thể nạp file .mp3 riêng trong ⚙️ QUẢN TRỊ!', 'info');
+        }
+      }
+
+      /* ==========================================================
+         4. RENDER GIAO DIỆN CHÍNH TỪ CẤU HÌNH
+         ========================================================== */
+      function renderAll() {
+        isSubmitted = false;
+        document.getElementById('result-summary-card').classList.add('hidden');
+        applyAudioSourceToPlayer(true);
+
+        // Cập nhật Header & Mục tiêu bài học
+        document.getElementById('header-subject-grade').textContent = `${config.subject} – Lớp ${config.grade}`;
+        document.getElementById('header-lesson-title').textContent = config.lessonTitle;
+        document.getElementById('header-total-score').textContent = config.totalScore;
+        document.title = `Phiếu Học Tập Tương Tác - ${config.subject} ${config.grade} - ${config.lessonTitle}`;
+
+        const objList = document.getElementById('lesson-objectives-list');
+        objList.innerHTML = (config.objectives || []).map(item => `<li>${item}</li>`).join('');
+
+        // Render các khu vực bài tập & thanh điều hướng
+        renderQuickNav();
+        renderMCQ();
+        renderTF();
+        renderMatch();
+        renderFill();
+        renderDnD();
+        renderVideoSection();
+        updateProgress();
+      }
+
+      /* --- THANH ĐIỀU HƯỚNG NHANH --- */
+      function renderQuickNav() {
+        const navContainer = document.getElementById('quick-nav-links');
+        const items = [
+          { key: 'mcq', href: '#section-mcq', label: 'I. Trắc nghiệm', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+          { key: 'tf', href: '#section-tf', label: 'II. Đúng/Sai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+          { key: 'match', href: '#section-match', label: 'III. Nối cột', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
+          { key: 'fill', href: '#section-fill', label: 'IV. Điền khuyết', cls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' },
+          { key: 'dnd', href: '#section-dnd', label: 'V. Kéo thả', cls: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
+          { key: 'video', href: '#section-video', label: 'VI. Video', cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100' }
+        ];
+        navContainer.innerHTML = items
+          .filter(it => config.sections[it.key]?.enabled)
+          .map(it => `<a href="${it.href}" class="shrink-0 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${it.cls}">${it.label}</a>`)
+          .join('');
+      }
+
+      /* --- KHU VỰC 1: TRẮC NGHIỆM NHIỀU LỰA CHỌN --- */
+      function renderMCQ() {
+        const secCfg = config.sections.mcq;
+        const sectionEl = document.getElementById('section-mcq');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = MCQ_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-mcq').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        const container = document.getElementById('mcq-container');
+        container.innerHTML = '';
+
+        list.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.id = `mcq-card-${item.id}`;
+          card.className = 'rounded-2xl border border-slate-200 bg-slate-50/50 p-4 transition';
+
+          const optionsHtml = ['A', 'B', 'C', 'D'].map(k => `
+            <label id="mcq-lbl-${item.id}-${k}" class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer transition text-sm">
+              <input type="radio" name="mcq-${item.id}" value="${k}" class="mt-0.5 w-4 h-4 text-indigo-600 cursor-pointer shrink-0" />
+              <span class="leading-snug text-slate-700"><strong class="text-indigo-700 mr-1">${k}.</strong> ${item.options[k]}</span>
+            </label>
+          `).join('');
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <p class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
+                <span class="inline-block px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold mr-1.5">Câu ${idx + 1}</span>
+                ${item.q}
+              </p>
+              <span id="mcq-status-${item.id}" class="shrink-0 text-xs font-bold"></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${optionsHtml}</div>
+            <div id="mcq-feedback-${item.id}" class="hidden"></div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('input[type="radio"]').forEach(inp => {
+          inp.addEventListener('change', updateProgress);
+        });
+      }
+
+      /* --- KHU VỰC 2: TRẮC NGHIỆM ĐÚNG / SAI --- */
+      function renderTF() {
+        const secCfg = config.sections.tf;
+        const sectionEl = document.getElementById('section-tf');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = TF_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-tf').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        const container = document.getElementById('tf-container');
+        container.innerHTML = '';
+
+        list.forEach(q => {
+          const block = document.createElement('div');
+          block.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4 space-y-3';
+
+          let rowsHtml = '';
+          q.items.forEach(sub => {
+            const name = `tf-${q.id}-${sub.key}`;
+            rowsHtml += `
+              <div id="tf-row-${q.id}-${sub.key}" class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                <div class="flex-1">
+                  <p class="text-sm text-slate-800 leading-relaxed">
+                    <strong class="text-emerald-700 mr-1">${sub.key})</strong> ${sub.text}
+                  </p>
+                  <div id="tf-fb-${q.id}-${sub.key}" class="hidden"></div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-emerald-50 cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="${name}" value="true" class="w-4 h-4 text-emerald-600 cursor-pointer" />
+                    <span>Đúng</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="${name}" value="false" class="w-4 h-4 text-rose-600 cursor-pointer" />
+                    <span>Sai</span>
+                  </label>
+                </div>
+              </div>
+            `;
+          });
+
+          block.innerHTML = `
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">${q.title}</h3>
+            <div class="space-y-2.5">${rowsHtml}</div>
+          `;
+          container.appendChild(block);
+        });
+
+        container.querySelectorAll('input[type="radio"]').forEach(inp => {
+          inp.addEventListener('change', updateProgress);
+        });
+      }
+
+      /* --- KHU VỰC 3: NỐI CỘT --- */
+      function renderMatch() {
+        const secCfg = config.sections.match;
+        const sectionEl = document.getElementById('section-match');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = MATCH_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-match').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        const container = document.getElementById('match-container');
+        container.innerHTML = '';
+
+        list.forEach(q => {
+          const block = document.createElement('div');
+          block.className = 'rounded-2xl border border-amber-200 bg-amber-50/30 p-4 space-y-4';
+
+          const colBHtml = q.colB.map(b => `
+            <div class="bg-white rounded-xl border border-amber-200/80 p-3 text-sm text-slate-700 leading-snug">
+              <strong class="text-amber-700 uppercase mr-1">${b.key}.</strong> ${b.text}
+            </div>
+          `).join('');
+
+          const colAHtml = q.colA.map(a => {
+            const selId = `match-${q.id}-${a.id}`;
+            const options = q.colB.map(b => `<option value="${b.key}">Chọn ${b.key.toUpperCase()}</option>`).join('');
+            return `
+              <div id="match-row-${q.id}-${a.id}" class="bg-white rounded-xl border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
+                <span class="font-bold text-slate-800 text-sm">${a.label}</span>
+                <div class="flex items-center gap-2">
+                  <select id="${selId}" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+                    <option value="">-- Ghép cột B --</option>
+                    ${options}
+                  </select>
+                  <span id="match-fb-${q.id}-${a.id}" class="text-xs font-bold"></span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          block.innerHTML = `
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">${q.title}</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="space-y-2.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Cột A (Khái niệm / Đối tượng)</p>
+                ${colAHtml}
+              </div>
+              <div class="space-y-2.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Cột B (Đặc điểm / Mô tả)</p>
+                ${colBHtml}
+              </div>
+            </div>
+          `;
+          container.appendChild(block);
+        });
+
+        container.querySelectorAll('select').forEach(sel => {
+          sel.addEventListener('change', updateProgress);
+        });
+      }
+
+      /* --- KHU VỰC 4: ĐIỀN KHUYẾT --- */
+      function renderFill() {
+        const secCfg = config.sections.fill;
+        const sectionEl = document.getElementById('section-fill');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = FILL_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-fill').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        const container = document.getElementById('fill-container');
+        container.innerHTML = '';
+
+        list.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.id = `fill-row-${item.id}`;
+          row.className = 'rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2 transition';
+          row.innerHTML = `
+            <p class="text-sm sm:text-base text-slate-800 leading-relaxed">
+              <span class="inline-block px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold mr-1.5">Câu ${idx + 1}</span>
+              ${item.before}
+              <input id="fill-input-${item.id}" type="text" placeholder="Nhập đáp án..." class="mx-1.5 my-1 px-3 py-1.5 rounded-xl border border-rose-300 bg-white text-slate-900 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-rose-400 w-44 sm:w-56" />
+              ${item.after}
+            </p>
+            <div id="fill-fb-${item.id}" class="hidden text-xs font-semibold"></div>
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', updateProgress);
+        });
+      }
+
+      /* --- KHU VỰC 5: KÉO THẢ HÌNH ẢNH (CHUỘT + CẢM ỨNG + CHẠM CHỌN) --- */
+      function getDndImageHtml(item) {
+        const customUrl = tempDndImages[item.id] || config.dndCustomImages[item.id];
+        if (customUrl) {
+          return `<img src="${customUrl}" alt="${item.label}" class="w-16 h-16 object-cover rounded-xl mx-auto border border-purple-200" />`;
+        }
+        return item.defaultSvg;
+      }
+
+      function renderDnD() {
+        const secCfg = config.sections.dnd;
+        const sectionEl = document.getElementById('section-dnd');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = DND_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-dnd').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        selectedDndCardId = null;
+        dndAssignments = {};
+
+        const container = document.getElementById('dnd-container');
+        // Xáo trộn nhẹ thứ tự thẻ nguồn để học sinh suy nghĩ
+        const shuffledCards = [...list].sort((a, b) => a.label.localeCompare(b.label));
+
+        container.innerHTML = `
+          <div class="space-y-5">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-purple-800 mb-2.5">Kho hình ảnh (Kéo thả hoặc chạm vào hình rồi chạm vào ô đích):</p>
+              <div id="dnd-source-pool" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${shuffledCards.map(item => `
+                  <div id="dnd-card-${item.id}" draggable="true" data-card-id="${item.id}" class="drag-card bg-white rounded-2xl border-2 border-purple-200 p-3 text-center cursor-grab active:cursor-grabbing shadow-sm hover:border-purple-400">
+                    ${getDndImageHtml(item)}
+                    <p class="mt-2 text-xs sm:text-sm font-bold text-slate-800">${item.label}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-purple-800 mb-2.5">Các ô mô tả tương ứng:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${list.map((slot, idx) => `
+                  <div id="dnd-slot-${slot.id}" data-slot-id="${slot.id}" class="drop-zone rounded-2xl border-2 border-dashed border-purple-300 bg-purple-50/40 p-4 flex flex-col justify-between gap-3 min-h-[120px] cursor-pointer">
+                    <p class="text-sm text-slate-800 font-medium">
+                      <strong class="text-purple-700">${idx + 1}.</strong> ${slot.targetText}
+                    </p>
+                    <div id="dnd-slot-content-${slot.id}" class="flex items-center justify-between gap-2 bg-white/80 rounded-xl px-3 py-2 border border-purple-100 text-xs text-slate-400 italic">
+                      <span>Thả hình vào đây hoặc chạm để đặt</span>
+                    </div>
+                    <div id="dnd-fb-${slot.id}" class="hidden text-xs font-bold"></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        bindDnDEvents();
+      }
+
+      function assignCardToSlot(cardId, slotId) {
+        if (isSubmitted) return;
+        // Nếu cardId đang ở ô khác, gỡ ra trước
+        Object.keys(dndAssignments).forEach(sId => {
+          if (dndAssignments[sId] === cardId) {
+            delete dndAssignments[sId];
+            renderSingleSlotContent(sId);
+          }
+        });
+        dndAssignments[slotId] = cardId;
+        selectedDndCardId = null;
+        document.querySelectorAll('.drag-card').forEach(c => c.classList.remove('selected-card'));
+        renderSingleSlotContent(slotId);
+        updateProgress();
+      }
+
+      function renderSingleSlotContent(slotId) {
+        const box = document.getElementById(`dnd-slot-content-${slotId}`);
+        if (!box) return;
+        const cardId = dndAssignments[slotId];
+        if (!cardId) {
+          box.innerHTML = `<span class="text-slate-400 italic">Thả hình vào đây hoặc chạm để đặt</span>`;
+          return;
+        }
+        const item = DND_BANK.find(x => x.id === cardId);
+        box.innerHTML = `
+          <div class="flex items-center gap-2.5 not-italic">
+            <div class="w-10 h-10 shrink-0 flex items-center justify-center overflow-hidden rounded-lg bg-purple-50 border border-purple-200">${getDndImageHtml(item).replace('w-16 h-16', 'w-9 h-9')}</div>
+            <span class="font-bold text-purple-900 text-sm">${item.label}</span>
+          </div>
+          <button type="button" data-remove-slot="${slotId}" class="text-xs px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-semibold cursor-pointer">Gỡ</button>
+        `;
+        const removeBtn = box.querySelector('[data-remove-slot]');
+        if (removeBtn) {
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isSubmitted) return;
+            delete dndAssignments[slotId];
+            renderSingleSlotContent(slotId);
+            updateProgress();
+          });
+        }
+      }
+
+      function bindDnDEvents() {
+        const cards = document.querySelectorAll('.drag-card');
+        const slots = document.querySelectorAll('.drop-zone');
+
+        // 1. Desktop Drag & Drop + Click chọn ảnh
+        cards.forEach(card => {
+          const cardId = card.dataset.cardId;
+
+          card.addEventListener('dragstart', (e) => {
+            if (isSubmitted) { e.preventDefault(); return; }
+            e.dataTransfer.setData('text/plain', cardId);
+            card.classList.add('opacity-60');
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('opacity-60');
+          });
+
+          // Click/Tap chọn ảnh -> chạm ô đích
+          card.addEventListener('click', () => {
+            if (isSubmitted) return;
+            if (selectedDndCardId === cardId) {
+              selectedDndCardId = null;
+              card.classList.remove('selected-card');
+            } else {
+              cards.forEach(c => c.classList.remove('selected-card'));
+              selectedDndCardId = cardId;
+              card.classList.add('selected-card');
+            }
+          });
+
+          // 2. Cảm ứng kéo thả trên điện thoại (Touch drag)
+          let ghostEl = null;
+          let isDraggingTouch = false;
+
+          card.addEventListener('touchstart', (e) => {
+            if (isSubmitted) return;
+            isDraggingTouch = false;
+            const touch = e.touches[0];
+            card.dataset.startX = touch.clientX;
+            card.dataset.startY = touch.clientY;
+          }, { passive: true });
+
+          card.addEventListener('touchmove', (e) => {
+            if (isSubmitted) return;
+            const touch = e.touches[0];
+            const dx = Math.abs(touch.clientX - Number(card.dataset.startX || 0));
+            const dy = Math.abs(touch.clientY - Number(card.dataset.startY || 0));
+            if (dx > 10 || dy > 10) {
+              isDraggingTouch = true;
+              e.preventDefault();
+              if (!ghostEl) {
+                ghostEl = card.cloneNode(true);
+                ghostEl.style.position = 'fixed';
+                ghostEl.style.zIndex = '9999';
+                ghostEl.style.width = card.offsetWidth + 'px';
+                ghostEl.style.pointerEvents = 'none';
+                ghostEl.style.opacity = '0.88';
+                ghostEl.style.transform = 'scale(1.04)';
+                document.body.appendChild(ghostEl);
+              }
+              ghostEl.style.left = (touch.clientX - card.offsetWidth / 2) + 'px';
+              ghostEl.style.top = (touch.clientY - card.offsetHeight / 2) + 'px';
+
+              slots.forEach(s => s.classList.remove('drag-over'));
+              const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+              const targetSlot = elUnder ? elUnder.closest('.drop-zone') : null;
+              if (targetSlot) targetSlot.classList.add('drag-over');
+            }
+          }, { passive: false });
+
+          card.addEventListener('touchend', (e) => {
+            if (ghostEl) {
+              ghostEl.remove();
+              ghostEl = null;
+            }
+            slots.forEach(s => s.classList.remove('drag-over'));
+            if (isDraggingTouch) {
+              const touch = e.changedTouches[0];
+              const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+              const targetSlot = elUnder ? elUnder.closest('.drop-zone') : null;
+              if (targetSlot) {
+                assignCardToSlot(cardId, targetSlot.dataset.slotId);
+              }
+              isDraggingTouch = false;
+            }
+          });
+        });
+
+        // Sự kiện trên ô đích
+        slots.forEach(slot => {
+          const slotId = slot.dataset.slotId;
+          slot.addEventListener('dragover', (e) => {
+            if (isSubmitted) return;
+            e.preventDefault();
+            slot.classList.add('drag-over');
+          });
+          slot.addEventListener('dragleave', () => {
+            slot.classList.remove('drag-over');
+          });
+          slot.addEventListener('drop', (e) => {
+            e.preventDefault();
+            slot.classList.remove('drag-over');
+            const cardId = e.dataTransfer.getData('text/plain');
+            if (cardId) assignCardToSlot(cardId, slotId);
+          });
+          slot.addEventListener('click', () => {
+            if (isSubmitted) return;
+            if (selectedDndCardId) {
+              assignCardToSlot(selectedDndCardId, slotId);
+            }
+          });
+        });
+      }
+
+      /* --- KHU VỰC 6: VIDEO + ĐIỀN KHUYẾT --- */
+      function toYoutubeEmbed(url) {
+        if (!url) return '';
+        const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+        if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+        return '';
+      }
+
+      function renderVideoSection() {
+        const secCfg = config.sections.video;
+        const sectionEl = document.getElementById('section-video');
+        if (!secCfg.enabled) {
+          sectionEl.classList.add('hidden');
+          return;
+        }
+        sectionEl.classList.remove('hidden');
+        const list = VIDEO_FILL_BANK.slice(0, secCfg.count);
+        document.getElementById('badge-video').textContent = `${list.length} câu • ${secCfg.maxScore} điểm`;
+
+        // Render Video Player
+        const wrapper = document.getElementById('video-player-wrapper');
+        const localSrc = tempVideoObjectUrl || config.videoUploadedDataUrl;
+        const ytEmbed = toYoutubeEmbed(config.videoUrl);
+
+        if (localSrc) {
+          wrapper.innerHTML = `<video controls class="w-full h-full bg-black"><source src="${localSrc}" />Trình duyệt không hỗ trợ phát video.</video>`;
+        } else if (ytEmbed) {
+          wrapper.innerHTML = `<iframe src="${ytEmbed}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        } else if (config.videoUrl) {
+          wrapper.innerHTML = `<video controls class="w-full h-full bg-black"><source src="${config.videoUrl}" />Trình duyệt không hỗ trợ phát video.</video>`;
+        } else {
+          wrapper.innerHTML = `
+            <div class="text-center p-6">
+              <p class="text-3xl mb-2">🎬</p>
+              <p class="text-sm font-semibold text-slate-200">Chưa có video bài học</p>
+              <p class="text-xs text-slate-400 mt-1">Giáo viên vào mục ⚙️ QUẢN TRỊ để dán link YouTube hoặc tải video từ máy tính.</p>
+            </div>
+          `;
+        }
+
+        // Render câu hỏi điền khuyết theo video
+        const container = document.getElementById('video-fill-container');
+        container.innerHTML = '';
+        list.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.id = `vfill-row-${item.id}`;
+          row.className = 'rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2 transition';
+          row.innerHTML = `
+            <p class="text-sm sm:text-base text-slate-800 leading-relaxed">
+              <span class="inline-block px-2 py-0.5 rounded-lg bg-cyan-100 text-cyan-800 text-xs font-bold mr-1.5">Câu ${idx + 1}</span>
+              ${item.before}
+              <input id="vfill-input-${item.id}" type="text" placeholder="Nhập đáp án..." class="mx-1.5 my-1 px-3 py-1.5 rounded-xl border border-cyan-300 bg-white text-slate-900 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 w-44 sm:w-56" />
+              ${item.after}
+            </p>
+            <div id="vfill-fb-${item.id}" class="hidden text-xs font-semibold"></div>
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', updateProgress);
+        });
+      }
+
+      /* ==========================================================
+         5. THEO DÕI TIẾN ĐỘ LÀM BÀI
+         ========================================================== */
+      function updateProgress() {
+        let totalItems = 0;
+        let answeredItems = 0;
+
+        if (config.sections.mcq.enabled) {
+          const list = MCQ_BANK.slice(0, config.sections.mcq.count);
+          totalItems += list.length;
+          list.forEach(item => {
+            if (document.querySelector(`input[name="mcq-${item.id}"]:checked`)) answeredItems++;
+          });
+        }
+        if (config.sections.tf.enabled) {
+          const list = TF_BANK.slice(0, config.sections.tf.count);
+          list.forEach(q => {
+            q.items.forEach(sub => {
+              totalItems++;
+              if (document.querySelector(`input[name="tf-${q.id}-${sub.key}"]:checked`)) answeredItems++;
+            });
+          });
+        }
+        if (config.sections.match.enabled) {
+          const list = MATCH_BANK.slice(0, config.sections.match.count);
+          list.forEach(q => {
+            q.colA.forEach(a => {
+              totalItems++;
+              const sel = document.getElementById(`match-${q.id}-${a.id}`);
+              if (sel && sel.value) answeredItems++;
+            });
+          });
+        }
+        if (config.sections.fill.enabled) {
+          const list = FILL_BANK.slice(0, config.sections.fill.count);
+          totalItems += list.length;
+          list.forEach(item => {
+            const inp = document.getElementById(`fill-input-${item.id}`);
+            if (inp && inp.value.trim()) answeredItems++;
+          });
+        }
+        if (config.sections.dnd.enabled) {
+          const list = DND_BANK.slice(0, config.sections.dnd.count);
+          totalItems += list.length;
+          list.forEach(slot => {
+            if (dndAssignments[slot.id]) answeredItems++;
+          });
+        }
+        if (config.sections.video.enabled) {
+          const list = VIDEO_FILL_BANK.slice(0, config.sections.video.count);
+          totalItems += list.length;
+          list.forEach(item => {
+            const inp = document.getElementById(`vfill-input-${item.id}`);
+            if (inp && inp.value.trim()) answeredItems++;
+          });
+        }
+
+        const pct = totalItems > 0 ? Math.round((answeredItems / totalItems) * 100) : 0;
+        document.getElementById('progress-badge').textContent = `${answeredItems}/${totalItems} (${pct}%)`;
+      }
+
+      /* ==========================================================
+         6. CƠ CHẾ CHẤM ĐIỂM CHUẨN & PHẢN HỒI SAU KHI NỘP
+         ========================================================== */
+      function gradeWorksheet() {
+        isSubmitted = true;
+        let grandTotalEarned = 0;
+        const breakdown = [];
+
+        // 1. Chấm Trắc nghiệm nhiều lựa chọn
+        if (config.sections.mcq.enabled) {
+          const list = MCQ_BANK.slice(0, config.sections.mcq.count);
+          let correct = 0;
+          list.forEach(item => {
+            const checked = document.querySelector(`input[name="mcq-${item.id}"]:checked`);
+            const card = document.getElementById(`mcq-card-${item.id}`);
+            const statusEl = document.getElementById(`mcq-status-${item.id}`);
+            const fbEl = document.getElementById(`mcq-feedback-${item.id}`);
+
+            // Reset style
+            card.classList.remove('border-emerald-400', 'bg-emerald-50/50', 'border-rose-400', 'bg-rose-50/50', 'border-amber-300', 'bg-amber-50/40');
+            ['A', 'B', 'C', 'D'].forEach(k => {
+              const lbl = document.getElementById(`mcq-lbl-${item.id}-${k}`);
+              lbl.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+            });
+
+            if (!checked) {
+              card.classList.add('border-amber-300', 'bg-amber-50/40');
+              statusEl.innerHTML = '<span class="text-amber-700">Chưa trả lời</span>';
+              fbEl.className = 'mt-2.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900';
+              fbEl.textContent = `Chưa trả lời • Đáp án đúng: ${item.answer}`;
+              document.getElementById(`mcq-lbl-${item.id}-${item.answer}`).classList.add('border-emerald-500', 'bg-emerald-50');
+            } else if (checked.value === item.answer) {
+              correct++;
+              card.classList.add('border-emerald-400', 'bg-emerald-50/50');
+              statusEl.innerHTML = '<span class="text-emerald-600">✓ Đúng</span>';
+              fbEl.className = 'hidden';
+              document.getElementById(`mcq-lbl-${item.id}-${checked.value}`).classList.add('border-emerald-500', 'bg-emerald-50');
+            } else {
+              card.classList.add('border-rose-400', 'bg-rose-50/50');
+              statusEl.innerHTML = '<span class="text-rose-600">✗ Sai</span>';
+              fbEl.className = 'mt-2.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800';
+              fbEl.textContent = `✗ Em chọn ${checked.value} • Đáp án đúng là: ${item.answer}`;
+              document.getElementById(`mcq-lbl-${item.id}-${checked.value}`).classList.add('border-rose-500', 'bg-rose-50');
+              document.getElementById(`mcq-lbl-${item.id}-${item.answer}`).classList.add('border-emerald-500', 'bg-emerald-50');
+            }
+          });
+          const score = list.length > 0 ? roundScore((correct / list.length) * config.sections.mcq.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'I. Trắc nghiệm', correct: `${correct}/${list.length} câu`, score, max: config.sections.mcq.maxScore, color: 'indigo' });
+        }
+
+        // 2. Chấm Đúng / Sai
+        if (config.sections.tf.enabled) {
+          const list = TF_BANK.slice(0, config.sections.tf.count);
+          let totalSub = 0;
+          let correctSub = 0;
+
+          list.forEach(q => {
+            q.items.forEach(sub => {
+              totalSub++;
+              const checked = document.querySelector(`input[name="tf-${q.id}-${sub.key}"]:checked`);
+              const row = document.getElementById(`tf-row-${q.id}-${sub.key}`);
+              const fb = document.getElementById(`tf-fb-${q.id}-${sub.key}`);
+              row.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-400', 'bg-amber-50');
+
+              const correctLabel = sub.answer ? 'Đúng' : 'Sai';
+              if (!checked) {
+                row.classList.add('border-amber-400', 'bg-amber-50');
+                fb.className = 'mt-1.5 text-xs font-semibold text-amber-800';
+                fb.textContent = `Chưa trả lời • Đáp án đúng: ${correctLabel}`;
+              } else {
+                const userVal = checked.value === 'true';
+                if (userVal === sub.answer) {
+                  correctSub++;
+                  row.classList.add('border-emerald-500', 'bg-emerald-50');
+                  fb.className = 'mt-1.5 text-xs font-semibold text-emerald-700';
+                  fb.textContent = '✓ Chính xác';
+                } else {
+                  row.classList.add('border-rose-500', 'bg-rose-50');
+                  fb.className = 'mt-1.5 text-xs font-semibold text-rose-700';
+                  fb.textContent = `✗ Sai • Đáp án đúng: ${correctLabel}${sub.explain ? ' (' + sub.explain + ')' : ''}`;
+                }
+              }
+            });
+          });
+
+          const score = totalSub > 0 ? roundScore((correctSub / totalSub) * config.sections.tf.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'II. Đúng / Sai', correct: `${correctSub}/${totalSub} ý`, score, max: config.sections.tf.maxScore, color: 'emerald' });
+        }
+
+        // 3. Chấm Nối cột
+        if (config.sections.match.enabled) {
+          const list = MATCH_BANK.slice(0, config.sections.match.count);
+          let totalPairs = 0;
+          let correctPairs = 0;
+
+          list.forEach(q => {
+            q.colA.forEach(a => {
+              totalPairs++;
+              const sel = document.getElementById(`match-${q.id}-${a.id}`);
+              const row = document.getElementById(`match-row-${q.id}-${a.id}`);
+              const fb = document.getElementById(`match-fb-${q.id}-${a.id}`);
+              row.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-400', 'bg-amber-50');
+
+              if (!sel.value) {
+                row.classList.add('border-amber-400', 'bg-amber-50');
+                fb.className = 'text-xs font-bold text-amber-800';
+                fb.textContent = `Chưa trả lời (Đúng: ${a.answer.toUpperCase()})`;
+              } else if (sel.value === a.answer) {
+                correctPairs++;
+                row.classList.add('border-emerald-500', 'bg-emerald-50');
+                fb.className = 'text-xs font-bold text-emerald-700';
+                fb.textContent = '✓ Đúng';
+              } else {
+                row.classList.add('border-rose-500', 'bg-rose-50');
+                fb.className = 'text-xs font-bold text-rose-700';
+                fb.textContent = `✗ Đúng: ${a.answer.toUpperCase()}`;
+              }
+            });
+          });
+
+          const score = totalPairs > 0 ? roundScore((correctPairs / totalPairs) * config.sections.match.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'III. Nối cột', correct: `${correctPairs}/${totalPairs} cặp`, score, max: config.sections.match.maxScore, color: 'amber' });
+        }
+
+        // 4. Chấm Điền khuyết
+        if (config.sections.fill.enabled) {
+          const list = FILL_BANK.slice(0, config.sections.fill.count);
+          let correct = 0;
+          list.forEach(item => {
+            const inp = document.getElementById(`fill-input-${item.id}`);
+            const row = document.getElementById(`fill-row-${item.id}`);
+            const fb = document.getElementById(`fill-fb-${item.id}`);
+            row.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-400', 'bg-amber-50');
+            const val = normalizeText(inp.value);
+
+            if (!val) {
+              row.classList.add('border-amber-400', 'bg-amber-50');
+              fb.className = 'text-xs font-semibold text-amber-800';
+              fb.textContent = `Chưa trả lời • Đáp án gợi ý: ${item.answers[0]}`;
+            } else if (item.answers.map(normalizeText).includes(val)) {
+              correct++;
+              row.classList.add('border-emerald-500', 'bg-emerald-50');
+              fb.className = 'text-xs font-semibold text-emerald-700';
+              fb.textContent = '✓ Chính xác';
+            } else {
+              row.classList.add('border-rose-500', 'bg-rose-50');
+              fb.className = 'text-xs font-semibold text-rose-700';
+              fb.textContent = `✗ Chưa đúng • Đáp án đúng: ${item.answers[0]}`;
+            }
+          });
+          const score = list.length > 0 ? roundScore((correct / list.length) * config.sections.fill.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'IV. Điền khuyết', correct: `${correct}/${list.length} câu`, score, max: config.sections.fill.maxScore, color: 'rose' });
+        }
+
+        // 5. Chấm Kéo thả
+        if (config.sections.dnd.enabled) {
+          const list = DND_BANK.slice(0, config.sections.dnd.count);
+          let correct = 0;
+          list.forEach(slot => {
+            const slotEl = document.getElementById(`dnd-slot-${slot.id}`);
+            const fb = document.getElementById(`dnd-fb-${slot.id}`);
+            slotEl.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-400', 'bg-amber-50');
+
+            const assignedId = dndAssignments[slot.id];
+            if (!assignedId) {
+              slotEl.classList.add('border-amber-400', 'bg-amber-50');
+              fb.className = 'text-xs font-bold text-amber-800';
+              fb.textContent = `Chưa trả lời • Đáp án đúng: ${slot.label}`;
+            } else if (assignedId === slot.id) {
+              correct++;
+              slotEl.classList.add('border-emerald-500', 'bg-emerald-50');
+              fb.className = 'text-xs font-bold text-emerald-700';
+              fb.textContent = '✓ Chính xác';
+            } else {
+              slotEl.classList.add('border-rose-500', 'bg-rose-50');
+              fb.className = 'text-xs font-bold text-rose-700';
+              fb.textContent = `✗ Sai • Đáp án đúng: ${slot.label}`;
+            }
+          });
+          const score = list.length > 0 ? roundScore((correct / list.length) * config.sections.dnd.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'V. Kéo thả', correct: `${correct}/${list.length} ô`, score, max: config.sections.dnd.maxScore, color: 'purple' });
+        }
+
+        // 6. Chấm Video + Điền khuyết
+        if (config.sections.video.enabled) {
+          const list = VIDEO_FILL_BANK.slice(0, config.sections.video.count);
+          let correct = 0;
+          list.forEach(item => {
+            const inp = document.getElementById(`vfill-input-${item.id}`);
+            const row = document.getElementById(`vfill-row-${item.id}`);
+            const fb = document.getElementById(`vfill-fb-${item.id}`);
+            row.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50', 'border-amber-400', 'bg-amber-50');
+            const val = normalizeText(inp.value);
+
+            if (!val) {
+              row.classList.add('border-amber-400', 'bg-amber-50');
+              fb.className = 'text-xs font-semibold text-amber-800';
+              fb.textContent = `Chưa trả lời • Đáp án đúng: ${item.answers[0]}`;
+            } else if (item.answers.map(normalizeText).includes(val)) {
+              correct++;
+              row.classList.add('border-emerald-500', 'bg-emerald-50');
+              fb.className = 'text-xs font-semibold text-emerald-700';
+              fb.textContent = '✓ Chính xác';
+            } else {
+              row.classList.add('border-rose-500', 'bg-rose-50');
+              fb.className = 'text-xs font-semibold text-rose-700';
+              fb.textContent = `✗ Chưa đúng • Đáp án đúng: ${item.answers[0]}`;
+            }
+          });
+          const score = list.length > 0 ? roundScore((correct / list.length) * config.sections.video.maxScore) : 0;
+          grandTotalEarned += score;
+          breakdown.push({ label: 'VI. Video + Điền khuyết', correct: `${correct}/${list.length} câu`, score, max: config.sections.video.maxScore, color: 'cyan' });
+        }
+
+        grandTotalEarned = roundScore(grandTotalEarned);
+
+        // Hiển thị bảng tổng kết điểm
+        const name = document.getElementById('student-name').value.trim() || 'Chưa nhập họ tên';
+        const cls = document.getElementById('student-class').value.trim() || 'Chưa nhập lớp';
+        document.getElementById('final-score-value').textContent = grandTotalEarned;
+        document.getElementById('final-score-max').textContent = config.totalScore;
+        document.getElementById('result-student-info').innerHTML = `<strong>${name}</strong> • Lớp: <strong>${cls}</strong>`;
+
+        const bdEl = document.getElementById('result-breakdown');
+        bdEl.innerHTML = breakdown.map(b => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-slate-500">${b.label}</p>
+              <p class="text-xs text-slate-600 mt-0.5">Đúng: <strong>${b.correct}</strong></p>
+            </div>
+            <div class="text-right">
+              <span class="text-base font-black text-indigo-700">${b.score}</span>
+              <span class="text-xs text-slate-500">/ ${b.max}đ</span>
+            </div>
+          </div>
+        `).join('');
+
+        const ratio = config.totalScore > 0 ? grandTotalEarned / config.totalScore : 0;
+        let msg = 'Em cần ôn tập kỹ hơn các câu bị tô đỏ ở bên dưới rồi bấm LÀM LẠI nhé!';
+        if (ratio >= 0.9) msg = '🌟 Xuất sắc! Em nắm rất vững kiến thức ôn tập cuối HK1 môn Khoa học tự nhiên 9.';
+        else if (ratio >= 0.75) msg = '👏 Khá tốt! Em hãy xem lại một vài câu sai bên dưới để đạt điểm tuyệt đối nhé.';
+        else if (ratio >= 0.5) msg = '👍 Đạt yêu cầu! Em hãy rà soát các câu sai và ôn tập thêm để làm bài thi tốt hơn.';
+        document.getElementById('result-feedback-msg').textContent = msg;
+
+        const resCard = document.getElementById('result-summary-card');
+        resCard.classList.remove('hidden');
+        resCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`Đã chấm bài xong! Điểm của em: ${grandTotalEarned} / ${config.totalScore}`, 'success');
+      }
+
+      /* ==========================================================
+         7. CHẾ ĐỘ QUẢN TRỊ GIÁO VIÊN (MẬT KHẨU: 1230)
+         ========================================================== */
+      const authModal = document.getElementById('admin-auth-modal');
+      const adminModal = document.getElementById('admin-panel-modal');
+      const passInput = document.getElementById('admin-password-input');
+      const authError = document.getElementById('admin-auth-error');
+
+      function openAuthModal() {
+        passInput.value = '';
+        authError.classList.add('hidden');
+        authModal.classList.remove('hidden');
+        setTimeout(() => passInput.focus(), 50);
+      }
+
+      function closeAuthModal() {
+        authModal.classList.add('hidden');
+      }
+
+      function tryAdminLogin() {
+        if (passInput.value === ADMIN_PASS) {
+          closeAuthModal();
+          openAdminPanel();
+        } else {
+          authError.classList.remove('hidden');
+          passInput.focus();
+        }
+      }
+
+      function openAdminPanel() {
+        // Đổ dữ liệu hiện tại vào form quản trị
+        document.getElementById('cfg-lesson-title').value = config.lessonTitle;
+        document.getElementById('cfg-subject').value = config.subject;
+        document.getElementById('cfg-grade').value = config.grade;
+        document.getElementById('cfg-objectives').value = (config.objectives || []).join('\n');
+        document.getElementById('cfg-total-score').value = config.totalScore;
+        document.getElementById('cfg-video-url').value = config.videoUrl || '';
+
+        // Bảng bật/tắt & điểm các khu vực
+        const tbody = document.getElementById('cfg-sections-tbody');
+        tbody.innerHTML = '';
+        const keys = ['mcq', 'tf', 'match', 'fill', 'dnd', 'video'];
+        keys.forEach(k => {
+          const s = config.sections[k];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="p-2.5 text-center">
+              <input type="checkbox" id="cfg-en-${k}" ${s.enabled ? 'checked' : ''} class="w-4 h-4 text-indigo-600 rounded cursor-pointer" />
+            </td>
+            <td class="p-2.5 font-semibold text-slate-800">${s.label}</td>
+            <td class="p-2.5 text-center">
+              <input type="number" id="cfg-cnt-${k}" min="1" max="${s.maxCount}" value="${s.count}" class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-center text-sm" />
+              <span class="text-xs text-slate-400">/${s.maxCount}</span>
+            </td>
+            <td class="p-2.5 text-center">
+              <input type="number" id="cfg-sc-${k}" min="0" step="0.25" value="${s.maxScore}" class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-center text-sm font-semibold" />
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Gắn sự kiện kiểm tra tổng điểm trực tiếp
+        tbody.querySelectorAll('input').forEach(inp => inp.addEventListener('input', checkAdminScoreSum));
+        document.getElementById('cfg-total-score').addEventListener('input', checkAdminScoreSum);
+        checkAdminScoreSum();
+
+        // Preview video nếu có
+        renderAdminVideoPreview();
+
+        // Đổ dữ liệu Nhạc nền vào form Quản trị
+        document.getElementById('cfg-audio-url').value = config.audioUrl || '';
+        const volVal = typeof config.audioVolume === 'number' ? config.audioVolume : 0.4;
+        document.getElementById('cfg-audio-volume').value = volVal;
+        document.getElementById('cfg-audio-volume-val').textContent = `${Math.round(volVal * 100)}%`;
+        document.getElementById('cfg-audio-filename').textContent = config.audioFileName ? `File đang chọn: ${config.audioFileName}` : '';
+        renderAdminAudioPreview();
+
+        // Danh sách upload ảnh cho Kéo thả
+        const dndImgList = document.getElementById('cfg-dnd-images-list');
+        dndImgList.innerHTML = '';
+        DND_BANK.forEach(item => {
+          const previewHtml = getDndImageHtml(item);
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-xl border border-slate-200 p-3 flex items-center gap-3';
+          card.innerHTML = `
+            <div id="cfg-dnd-prev-${item.id}" class="w-16 h-16 shrink-0 flex items-center justify-center rounded-xl bg-purple-50 border border-purple-100 overflow-hidden">
+              ${previewHtml}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-slate-800 mb-1">${item.label}</p>
+              <input type="file" accept="image/*" data-dnd-upload="${item.id}" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-purple-50 file:text-purple-700 file:font-semibold cursor-pointer" />
+            </div>
+          `;
+          dndImgList.appendChild(card);
+        });
+
+        dndImgList.querySelectorAll('input[data-dnd-upload]').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const id = inp.dataset.dndUpload;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              tempDndImages[id] = ev.target.result;
+              const prevBox = document.getElementById(`cfg-dnd-prev-${id}`);
+              if (prevBox) {
+                prevBox.innerHTML = `<img src="${ev.target.result}" alt="${id}" class="w-16 h-16 object-cover rounded-xl" />`;
+              }
+              showToast(`Đã tải ảnh mới cho thẻ "${DND_BANK.find(x => x.id === id)?.label}"`, 'success');
+            };
+            reader.readAsDataURL(file);
+          });
+        });
+
+        adminModal.classList.remove('hidden');
+      }
+
+      function renderAdminVideoPreview() {
+        const preview = document.getElementById('cfg-video-preview');
+        const localSrc = tempVideoObjectUrl || config.videoUploadedDataUrl;
+        const urlVal = document.getElementById('cfg-video-url').value.trim();
+        const yt = toYoutubeEmbed(urlVal);
+
+        if (localSrc) {
+          preview.classList.remove('hidden');
+          preview.innerHTML = `<video controls class="w-full max-h-56"><source src="${localSrc}" /></video>`;
+        } else if (yt) {
+          preview.classList.remove('hidden');
+          preview.innerHTML = `<iframe src="${yt}" class="w-full h-56" frameborder="0" allowfullscreen></iframe>`;
+        } else {
+          preview.classList.add('hidden');
+          preview.innerHTML = '';
+        }
+      }
+
+      function renderAdminAudioPreview() {
+        const preview = document.getElementById('cfg-audio-preview');
+        const src = tempAudioObjectUrl || config.audioUploadedDataUrl || document.getElementById('cfg-audio-url').value.trim();
+        if (src) {
+          preview.classList.remove('hidden');
+          preview.innerHTML = `<audio controls class="w-full h-10"><source src="${src}" />Trình duyệt không hỗ trợ nghe thử file âm thanh này.</audio>`;
+        } else {
+          preview.classList.add('hidden');
+          preview.innerHTML = '';
+        }
+      }
+
+      function checkAdminScoreSum() {
+        const totalTarget = parseFloat(document.getElementById('cfg-total-score').value) || 0;
+        const keys = ['mcq', 'tf', 'match', 'fill', 'dnd', 'video'];
+        let sum = 0;
+        keys.forEach(k => {
+          const en = document.getElementById(`cfg-en-${k}`).checked;
+          if (en) {
+            sum += parseFloat(document.getElementById(`cfg-sc-${k}`).value) || 0;
+          }
+        });
+        sum = roundScore(sum);
+
+        const box = document.getElementById('cfg-score-check-box');
+        const txt = document.getElementById('cfg-score-check-text');
+        const icon = document.getElementById('cfg-score-check-icon');
+
+        if (Math.abs(sum - totalTarget) < 0.001 && totalTarget > 0) {
+          box.className = 'p-3 rounded-xl text-sm font-semibold flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-200';
+          txt.textContent = `Hợp lệ! Tổng điểm các khu vực đang bật = ${sum} / ${totalTarget} điểm.`;
+          icon.textContent = '✅';
+          return true;
+        } else {
+          box.className = 'p-3 rounded-xl text-sm font-semibold flex items-center justify-between bg-rose-50 text-rose-800 border border-rose-200';
+          txt.textContent = `Cảnh báo: Tổng điểm các phần đang bật (${sum}) chưa bằng Tổng điểm toàn phiếu (${totalTarget})!`;
+          icon.textContent = '⚠️';
+          return false;
+        }
+      }
+
+      function saveAdminSettings() {
+        if (!checkAdminScoreSum()) {
+          showToast('Tổng điểm phân bổ các phần phải bằng Tổng điểm toàn phiếu trước khi lưu!', 'error');
+          return;
+        }
+
+        const keys = ['mcq', 'tf', 'match', 'fill', 'dnd', 'video'];
+        let anyEnabled = false;
+        keys.forEach(k => {
+          if (document.getElementById(`cfg-en-${k}`).checked) anyEnabled = true;
+        });
+        if (!anyEnabled) {
+          showToast('Cần bật ít nhất 01 khu vực câu hỏi!', 'error');
+          return;
+        }
+
+        config.lessonTitle = document.getElementById('cfg-lesson-title').value.trim() || 'ÔN TẬP CUỐI HK1';
+        config.subject = document.getElementById('cfg-subject').value.trim() || 'Khoa học tự nhiên';
+        config.grade = document.getElementById('cfg-grade').value.trim() || '9';
+        config.objectives = document.getElementById('cfg-objectives').value.split('\n').map(s => s.trim()).filter(Boolean);
+        config.totalScore = parseFloat(document.getElementById('cfg-total-score').value) || 10;
+        config.videoUrl = document.getElementById('cfg-video-url').value.trim();
+        config.audioUrl = document.getElementById('cfg-audio-url').value.trim();
+        config.audioVolume = parseFloat(document.getElementById('cfg-audio-volume').value) || 0.4;
+
+        keys.forEach(k => {
+          const s = config.sections[k];
+          s.enabled = document.getElementById(`cfg-en-${k}`).checked;
+          const cnt = parseInt(document.getElementById(`cfg-cnt-${k}`).value, 10) || 1;
+          s.count = Math.max(1, Math.min(s.maxCount, cnt));
+          s.maxScore = parseFloat(document.getElementById(`cfg-sc-${k}`).value) || 0;
+        });
+
+        // Lưu ảnh kéo thả đã upload
+        config.dndCustomImages = { ...config.dndCustomImages, ...tempDndImages };
+
+        saveConfigToStorage(config);
+        adminModal.classList.add('hidden');
+        renderAll();
+        showToast('Đã lưu và áp dụng cấu hình phiếu học tập!', 'success');
+      }
+
+      /* ==========================================================
+         8. GẮN SỰ KIỆN CHO CÁC NÚT ĐIỀU KHIỂN
+         ========================================================== */
+      document.getElementById('btn-submit-worksheet').addEventListener('click', gradeWorksheet);
+
+      document.getElementById('btn-reset-worksheet').addEventListener('click', () => {
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Đã làm mới phiếu học tập. Em có thể làm lại từ đầu!', 'info');
+      });
+
+      document.getElementById('btn-open-admin').addEventListener('click', openAuthModal);
+      document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
+      document.getElementById('btn-cancel-auth').addEventListener('click', closeAuthModal);
+      document.getElementById('btn-confirm-auth').addEventListener('click', tryAdminLogin);
+      passInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') tryAdminLogin();
+      });
+
+      document.getElementById('btn-close-admin').addEventListener('click', () => adminModal.classList.add('hidden'));
+      document.getElementById('btn-cancel-admin').addEventListener('click', () => adminModal.classList.add('hidden'));
+      document.getElementById('btn-save-admin').addEventListener('click', saveAdminSettings);
+
+      document.getElementById('btn-reset-default-cfg').addEventListener('click', () => {
+        config = getDefaultConfig();
+        tempVideoObjectUrl = '';
+        tempDndImages = {};
+        if (tempAudioObjectUrl) URL.revokeObjectURL(tempAudioObjectUrl);
+        tempAudioObjectUrl = '';
+        bgmAudioEl.pause();
+        stopFallbackSynth();
+        isBgmPlaying = false;
+        updateBgmUI();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        openAdminPanel();
+        renderAll();
+        showToast('Đã khôi phục cấu hình mặc định (50 câu – 50 điểm).', 'info');
+      });
+
+      // Điều khiển nhạc nền ở Header
+      bgmToggleBtn.addEventListener('click', toggleBackgroundMusic);
+      bgmVolumeSlider.addEventListener('input', (e) => {
+        const vol = parseFloat(e.target.value);
+        bgmAudioEl.volume = vol;
+        config.audioVolume = vol;
+        if (fallbackMasterGain) {
+          fallbackMasterGain.gain.value = vol * 0.25;
+        }
+      });
+
+      // Xử lý chọn file MP3 nhạc nền trong Quản trị
+      document.getElementById('cfg-audio-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (tempAudioObjectUrl) URL.revokeObjectURL(tempAudioObjectUrl);
+        tempAudioObjectUrl = URL.createObjectURL(file);
+        config.audioFileName = file.name;
+        document.getElementById('cfg-audio-filename').textContent = `File đang chọn: ${file.name}`;
+
+        // Nếu file <= 3.5MB lưu thêm base64 vào localStorage để mở lại vẫn còn nhạc
+        if (file.size <= 3.5 * 1024 * 1024) {
+          const reader = new FileReader();
+          reader.onload = (ev) => { config.audioUploadedDataUrl = ev.target.result; };
+          reader.readAsDataURL(file);
+        } else {
+          config.audioUploadedDataUrl = '';
+        }
+        renderAdminAudioPreview();
+        showToast(`Đã nạp file nhạc nền: ${file.name}`, 'success');
+      });
+
+      document.getElementById('cfg-audio-url').addEventListener('input', renderAdminAudioPreview);
+      document.getElementById('cfg-audio-volume').addEventListener('input', (e) => {
+        document.getElementById('cfg-audio-volume-val').textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+      });
+
+      document.getElementById('btn-clear-audio').addEventListener('click', () => {
+        if (tempAudioObjectUrl) URL.revokeObjectURL(tempAudioObjectUrl);
+        tempAudioObjectUrl = '';
+        config.audioUploadedDataUrl = '';
+        config.audioUrl = '';
+        config.audioFileName = '';
+        document.getElementById('cfg-audio-file').value = '';
+        document.getElementById('cfg-audio-url').value = '';
+        document.getElementById('cfg-audio-filename').textContent = '';
+        renderAdminAudioPreview();
+        showToast('Đã xóa file MP3. Hệ thống sẽ dùng nhạc mặc định khi bật.', 'info');
+      });
+
+      // Xử lý chọn file video từ máy tính
+      document.getElementById('cfg-video-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (tempVideoObjectUrl) URL.revokeObjectURL(tempVideoObjectUrl);
+        tempVideoObjectUrl = URL.createObjectURL(file);
+        // Nếu file nhỏ (< 2MB) lưu thêm base64 để dùng lại
+        if (file.size < 2 * 1024 * 1024) {
+          const reader = new FileReader();
+          reader.onload = (ev) => { config.videoUploadedDataUrl = ev.target.result; };
+          reader.readAsDataURL(file);
+        }
+        renderAdminVideoPreview();
+        showToast(`Đã tải video: ${file.name}`, 'success');
+      });
+
+      document.getElementById('cfg-video-url').addEventListener('input', renderAdminVideoPreview);
+
+      // Khởi chạy ứng dụng lần đầu
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
